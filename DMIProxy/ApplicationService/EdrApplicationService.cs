@@ -18,7 +18,8 @@ public class EdrApplicationService(
     EdrStatusHistory statusHistory,
     ILogger<EdrApplicationService> logger) : IEdrApplicationService
 {
-    private const int CacheDurationHours = 8;
+    private const int CacheDurationHours = 6;
+    private readonly FusionCacheEntryOptions CacheOptions = CreateCacheOptions();
 
     public async Task<HomeAssistantDTO> GetEdrForecast(string forecastParameter)
     {
@@ -26,9 +27,7 @@ public class EdrApplicationService(
             $"EDR-{forecastParameter}",
             async (_, _) => await GetEdrForecast_NoCache(forecastParameter),
             new HomeAssistantDTO() { Name = forecastParameter, Description = "No data ready right now" },
-            options => options.SetDuration(TimeSpan.FromHours(CacheDurationHours))
-            .SetFailSafe(true, TimeSpan.FromHours(CacheDurationHours + 4), TimeSpan.FromMinutes(2))
-            .SetFactoryTimeouts(TimeSpan.FromSeconds(1))
+            CacheOptions
         );
 
         return rainDto;
@@ -65,32 +64,44 @@ public class EdrApplicationService(
         HomeAssistantDTO? returnDto = null;
         foreach (var dto in forecastDtos)
         {
-            await cache.SetAsync($"EDR-{dto.Name}", dto, options => options.SetDuration(TimeSpan.FromHours(CacheDurationHours)));
+            await cache.SetAsync($"EDR-{dto.Name}", dto, CacheOptions);
 
             if (dto.Name == forecastParameter)
             {
                 returnDto = dto;
             }
-            logger.LogInformation("Forecast data for {Parameter}: {Description}", forecastParameter, dto.Description);
+            logger.LogInformation("Forecast data for {Parameter}: {Description}", dto.Name, dto.Description);
         }
 
-        return returnDto ?? throw new InvalidOperationException("Forcast data not saved in cache after update");
+        return returnDto ?? throw new InvalidOperationException("Forecast data not saved in cache after update");
     }
 
     private static Collection<string> BatchForecastParameters(string forecastParameter)
     {
-        return forecastParameter switch
+        Collection<string> tempWindPressure = ["temperature-2m", "relative-humidity-2m", "wind-speed", "gust-wind-speed-10m", "wind-dir", "pressure-sealevel"];
+        Collection<string> cloud = ["fraction-of-cloud-cover", "cloud-transmittance", "global-radiation-flux", "total-precipitation"];
+
+        if (tempWindPressure.Contains(forecastParameter))
         {
-            "temperature-2m" => ["temperature-2m", "relative-humidity-2m", "wind-speed", "wind-dir", "pressure-sealevel"],
-            "relative-humidity-2m" => ["temperature-2m", "relative-humidity-2m", "wind-speed", "wind-dir", "pressure-sealevel"],
-            "wind-speed" => ["temperature-2m", "relative-humidity-2m", "wind-speed", "wind-dir", "pressure-sealevel"],
-            "wind-dir" => ["temperature-2m", "relative-humidity-2m", "wind-speed", "wind-dir", "pressure-sealevel"],
-            "pressure-sealevel" => ["temperature-2m", "relative-humidity-2m", "wind-speed", "wind-dir", "pressure-sealevel"],
-            "fraction-of-cloud-cover" => ["fraction-of-cloud-cover", "cloud-transmittance", "global-radiation-flux", "total-precipitation"],
-            "cloud-transmittance" => ["fraction-of-cloud-cover", "cloud-transmittance", "global-radiation-flux", "total-precipitation"],
-            "global-radiation-flux" => ["fraction-of-cloud-cover", "cloud-transmittance", "global-radiation-flux", "total-precipitation"],
-            "total-precipitation" => ["fraction-of-cloud-cover", "cloud-transmittance", "global-radiation-flux", "total-precipitation"],
-            _ => [forecastParameter],
-        };
+            return tempWindPressure;
+        }
+
+        if (cloud.Contains(forecastParameter))
+        {
+            return cloud;
+        }
+
+        return new Collection<string> { forecastParameter };
+    }
+
+    private static FusionCacheEntryOptions CreateCacheOptions()
+    {
+        var options = new FusionCacheEntryOptions()
+            .SetDuration(TimeSpan.FromHours(CacheDurationHours))
+            .SetFailSafe(true, TimeSpan.FromHours(CacheDurationHours + 4), TimeSpan.FromMinutes(2))
+            .SetFactoryTimeouts(TimeSpan.FromSeconds(1));
+
+        options.JitterMaxDuration = TimeSpan.FromMinutes(15);
+        return options;
     }
 }

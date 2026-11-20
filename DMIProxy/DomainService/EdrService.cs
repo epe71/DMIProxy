@@ -101,6 +101,7 @@ public class EdrService : IEdrService
             "temperature-2m" => new AdjustList(values).Subtract(273.15f).Round(1).Run(),
             "relative-humidity-2m" => new AdjustList(values).Round(2).Run(),
             "wind-speed" => new AdjustList(values).Round(1).Run(),
+            "gust-wind-speed-10m" => new AdjustList(values).Round(1).Run(),
             "pressure-sealevel" => new AdjustList(values).Divide(100).Round(1).Run(),
             "wind-dir" => new AdjustList(values).Round(0).Run(),
             "fraction-of-cloud-cover" => new AdjustList(values).Multiply(100).Round(2).Run(),

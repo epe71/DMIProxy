@@ -8,9 +8,9 @@ namespace DMIProxy.ApplicationService;
 public sealed class EdrStatusHistory(IFusionCache cache) : IDisposable
 {
     public const string CacheKey = "EDR-Status";
-    public const int Capacity = 5;
+    public int Capacity { get; set; } = 2;
 
-    private static readonly TimeSpan CacheDuration = TimeSpan.FromHours(24);
+    private static readonly TimeSpan CacheDuration = TimeSpan.FromHours(2);
     private readonly SemaphoreSlim _writeLock = new(1, 1);
 
     public async Task AddAsync(int statusCode, CancellationToken cancellationToken = default)

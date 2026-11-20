@@ -11,13 +11,12 @@ public class EDRHealthCheckTests
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
-    [DataRow("200,200,200,200,200", HealthStatus.Healthy)]
-    [DataRow("200,200,200,200", HealthStatus.Healthy)]
-    [DataRow("200,200,429,200,200", HealthStatus.Degraded)]
-    [DataRow("429,200,500,200,200", HealthStatus.Unhealthy)]
-    [DataRow("401,200,200,200,200", HealthStatus.Unhealthy)]
-    [DataRow("201,200,200,200,200", HealthStatus.Unhealthy)]
-    [DataRow("0,200,200,200,200", HealthStatus.Unhealthy)]
+    [DataRow("200", HealthStatus.Healthy)]
+    [DataRow("200,200,200", HealthStatus.Healthy)]
+    [DataRow("200,429,200", HealthStatus.Healthy)]
+    [DataRow("500,200,429", HealthStatus.Degraded)]
+    [DataRow("200,200,503", HealthStatus.Unhealthy)]
+    [DataRow("0,0,200", HealthStatus.Healthy)]
     public async Task CheckHealthAsync_ClassifiesStatusHistory(string values, HealthStatus expectedStatus)
     {
         ArgumentNullException.ThrowIfNull(values);

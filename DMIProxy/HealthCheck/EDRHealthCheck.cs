@@ -18,12 +18,12 @@ public class EDRHealthCheck(IFusionCache cache) : IHealthCheck
         };
 
         // Any status other than 200 or 429 is a failure, even if the history is incomplete.
-        if (history is not null && history.Any(status => status != 200 && status != 429))
+        if (history is not null && history.Last() != 200 && history.Last() != 429 && history.Last() != 0)
         {
             return await Task.FromResult(HealthCheckResult.Unhealthy("EDR returned a failing status", null, data));
         }
 
-        if (history is not null && history.Contains(429))
+        if (history is not null && history.Last() == 429)
         {
             return await Task.FromResult(HealthCheckResult.Degraded("EDR returned HTTP 429", null, data));
         }

@@ -90,6 +90,7 @@ public class EdrApplicationServiceStatusTests
         // Arrange
         var cache = new FusionCache(new FusionCacheOptions());
         using var history = new EdrStatusHistory(cache);
+        history.Capacity = 3;
         var edrService = new Mock<IEdrService>();
         edrService.SetupSequence(service => service.GetEdrForecast(It.IsAny<Collection<string>>()))
             .ThrowsAsync(new DmiUpstreamRateLimitException(null))
