@@ -12,8 +12,8 @@ public class WeatherForcastHealthCheck(IFusionCache cache) : IHealthCheck
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        TextForecast cachedValue = await cache.TryGetAsync<TextForecast>($"TextForecast-{DefaultStationId}", token: cancellationToken);
-        if (cachedValue == null)
+        var cachedValue = await cache.TryGetAsync<TextForecast>($"TextForecast-{DefaultStationId}", token: cancellationToken);
+        if (!cachedValue.HasValue)
         {
             return await Task.FromResult(HealthCheckResult.Degraded($"No Weather Forcast for station: {DefaultStationId}", null, null));
         }
