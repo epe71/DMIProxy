@@ -11,6 +11,8 @@ namespace DMIProxyTests.ApplicationService;
 [TestClass]
 public class MetObsApplicationServiceTests
 {
+    public TestContext TestContext { get; set; } = null!;
+
     [TestMethod]
     public async Task GetRain_ShouldReturnRainDTO()
     {
@@ -83,5 +85,69 @@ public class MetObsApplicationServiceTests
         );
         Assert.AreEqual("Failed to retrieve rain data.", exception.Message);
         nullCache.Dispose();
+    }
+
+    [TestMethod]
+    public async Task GetRain_CachesPerStationAndRecordsLastStationId()
+    {
+        using var cache = new FusionCache(new FusionCacheOptions());
+        var metObsServiceMock = new Mock<IMetObsService>();
+        metObsServiceMock
+            .Setup(service => service.GetRain(It.IsAny<string>()))
+            .ReturnsAsync((string id) => new DmiMetObsData
+            {
+                Features = [],
+                TimeStamp = new DateTime(2026, 12, 20, 12, 0, 0),
+                NumberReturned = id == "station-1" ? 1 : 2
+            });
+        var timeSpanCalculatorMock = new Mock<ITimeSpanCalculator>();
+        timeSpanCalculatorMock
+            .Setup(calculator => calculator.AtTheTopOfTheHour(3))
+            .Returns(TimeSpan.FromHours(3));
+        var service = new MetObsApplicationService(metObsServiceMock.Object, timeSpanCalculatorMock.Object, cache);
+
+        var firstStationFirstCall = await service.GetRain("station-1");
+        var firstStationSecondCall = await service.GetRain("station-1");
+        var secondStationCall = await service.GetRain("station-2");
+        var cachedStationId = await cache.TryGetAsync<string>("RainCache:StationId", token: TestContext.CancellationToken);
+
+        Assert.AreEqual(1, firstStationFirstCall.NumberReturned);
+        Assert.AreEqual(1, firstStationSecondCall.NumberReturned);
+        Assert.AreEqual(2, secondStationCall.NumberReturned);
+        Assert.IsTrue(cachedStationId.HasValue);
+        Assert.AreEqual("station-2", cachedStationId.Value);
+        metObsServiceMock.Verify(scraper => scraper.GetRain("station-1"), Times.Once);
+        metObsServiceMock.Verify(scraper => scraper.GetRain("station-2"), Times.Once);
+        timeSpanCalculatorMock.Verify(calculator => calculator.AtTheTopOfTheHour(3), Times.Exactly(3));
+    }
+
+    [TestMethod]
+    public async Task GetRain_WhenCacheReturnsNull_ThrowsInvalidOperationException()
+    {
+        var cacheMock = new Mock<IFusionCache>();
+        cacheMock
+            .SetupGet(cache => cache.DefaultEntryOptions)
+            .Returns(new FusionCacheEntryOptions());
+        cacheMock
+            .Setup(cache => cache.GetOrSetAsync<RainDTO>(
+                It.IsAny<string>(),
+                It.IsAny<Func<FusionCacheFactoryExecutionContext<RainDTO>, CancellationToken, Task<RainDTO>>>(),
+                It.IsAny<MaybeValue<RainDTO>>(),
+                It.IsAny<FusionCacheEntryOptions>(),
+                It.IsAny<IEnumerable<string>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((RainDTO)null!);
+
+        var timeSpanCalculatorMock = new Mock<ITimeSpanCalculator>();
+        timeSpanCalculatorMock
+            .Setup(calculator => calculator.AtTheTopOfTheHour(3))
+            .Returns(TimeSpan.FromHours(3));
+        var service = new MetObsApplicationService(
+            Mock.Of<IMetObsService>(), timeSpanCalculatorMock.Object, cacheMock.Object);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.GetRain("station-1"));
+
+        Assert.AreEqual("Rain data could not be retrieved.", exception.Message);
     }
 }

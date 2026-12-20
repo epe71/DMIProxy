@@ -69,6 +69,7 @@ public class DefaultExceptionHandler(ILogger<DefaultExceptionHandler> logger) : 
         }
 
         logger.LogError(exception, "An unexpected error occurred");
+        httpContext.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
 
         await httpContext.Response.WriteAsJsonAsync(new ProblemDetails
         {

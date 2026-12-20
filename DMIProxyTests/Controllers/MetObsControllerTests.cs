@@ -136,4 +136,58 @@ public class MetObsControllerTests
         Assert.AreEqual(expectedForecast.Message, forecast.Message);
         Assert.AreEqual(expectedForecast.Time, forecast.Time);
     }
+
+    [TestMethod]
+    public async Task GetHeatingDegreeDays_ReturnsExpectedDTO()
+    {
+        var expected = new HomeAssistantDTO
+        {
+            Name = "Heating degree days",
+            Description = "Current year",
+            Data = []
+        };
+        var climateDataService = new Mock<IClimateDataApplicationService>();
+        climateDataService
+            .Setup(service => service.GetHeatingDegreeDays())
+            .ReturnsAsync(expected);
+        var controller = CreateController(climateDataService: climateDataService.Object);
+
+        var result = await controller.GetHeatingDegreeDays();
+
+        var jsonResult = Assert.IsInstanceOfType<JsonResult>(result);
+        Assert.AreSame(expected, jsonResult.Value);
+        climateDataService.Verify(service => service.GetHeatingDegreeDays(), Times.Once);
+    }
+
+    [TestMethod]
+    public async Task GetAverageHeatingDegreeDays_PassesYearCountAndReturnsExpectedDTO()
+    {
+        const int numberOfYears = 10;
+        var expected = new HomeAssistantDTO
+        {
+            Name = "Average heating degree days",
+            Description = "10 year average",
+            Data = []
+        };
+        var climateDataService = new Mock<IClimateDataApplicationService>();
+        climateDataService
+            .Setup(service => service.GetAverageHeatingDegreeDays(numberOfYears))
+            .ReturnsAsync(expected);
+        var controller = CreateController(climateDataService: climateDataService.Object);
+
+        var result = await controller.GetAverageHeatingDegreeDays(numberOfYears);
+
+        var jsonResult = Assert.IsInstanceOfType<JsonResult>(result);
+        Assert.AreSame(expected, jsonResult.Value);
+        climateDataService.Verify(service => service.GetAverageHeatingDegreeDays(numberOfYears), Times.Once);
+    }
+
+    private static MetObsController CreateController(IClimateDataApplicationService? climateDataService = null)
+    {
+        return new MetObsController(
+            Mock.Of<IMetObsApplicationService>(),
+            Mock.Of<IEdrApplicationService>(),
+            Mock.Of<IWeatherForecastService>(),
+            climateDataService ?? Mock.Of<IClimateDataApplicationService>());
+    }
 }

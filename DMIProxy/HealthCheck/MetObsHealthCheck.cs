@@ -11,22 +11,24 @@ public class MetObsHealthCheck(IFusionCache cache, IDateTimeProvider dateTimePro
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var stationId = await cache.TryGetAsync<string>("RainCache:StationId", token: cancellationToken);
-        if (!stationId.HasValue)
+        var cachedStationId = await cache.TryGetAsync<string>("RainCache:StationId", token: cancellationToken);
+        if (!cachedStationId.HasValue || cachedStationId.Value is null)
         {
             return await Task.FromResult(HealthCheckResult.Degraded("No MetObs data", null, null));
         }
+        var stationId = cachedStationId.Value;
 
         var data = new Dictionary<string, object>()
             {
                 { "Station id", stationId }
             };
 
-        RainDTO cachedValue = await cache.TryGetAsync<RainDTO>($"Rain-{stationId}", token: cancellationToken);
-        if (cachedValue == null)
+        var cachedRain = await cache.TryGetAsync<RainDTO>($"Rain-{stationId}", token: cancellationToken);
+        if (!cachedRain.HasValue || cachedRain.Value is null)
         {
             return await Task.FromResult(HealthCheckResult.Degraded("No MetObs data", null, data));
         }
+        var cachedValue = cachedRain.Value;
 
         data = new Dictionary<string, object>()
             {

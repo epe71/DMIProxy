@@ -57,4 +57,35 @@ public class TimeSpanCalculatorTests
         Assert.AreEqual(spanMinute, result.Minutes);
         Assert.AreEqual(0, result.Seconds);
     }
+
+    [TestMethod]
+    public void FixTime_AtConfiguredTime_ExpiresAtThatTimeTomorrow()
+    {
+        var dateTimeProvider = new MockDateTimeProviderBuilder()
+            .WithDateTime(new DateTime(2025, 3, 30, 12, 0, 0, DateTimeKind.Local))
+            .Build();
+        var calculator = new TimeSpanCalculator(dateTimeProvider);
+
+        var result = calculator.FixTime([new TimeOnly(12, 0)]);
+
+        Assert.AreEqual(TimeSpan.FromDays(1), result);
+    }
+
+    [TestMethod]
+    public void FixTime_NullUpdateTimes_ThrowsArgumentNullException()
+    {
+        var dateTimeProvider = new MockDateTimeProviderBuilder().Build();
+        var calculator = new TimeSpanCalculator(dateTimeProvider);
+
+        Assert.ThrowsExactly<ArgumentNullException>(() => calculator.FixTime(null!));
+    }
+
+    [TestMethod]
+    public void FixTime_EmptyUpdateTimes_ThrowsInvalidOperationException()
+    {
+        var dateTimeProvider = new MockDateTimeProviderBuilder().Build();
+        var calculator = new TimeSpanCalculator(dateTimeProvider);
+
+        Assert.ThrowsExactly<InvalidOperationException>(() => calculator.FixTime([]));
+    }
 }

@@ -47,8 +47,11 @@ public class ClimateDataApplicationServiceTests
         var result = await service.GetHeatingDegreeDays();
 
         // Assert
+        Assert.AreEqual("Accumulated heating degree days", result.Name);
+        Assert.AreEqual("Accumulated heating degree days with base 17°C for Denmark", result.Description);
         Assert.AreEqual(expectedData.Features.First().Properties.Value, result.Data.First().Value);
         Assert.AreEqual(expectedData.Features.First().Properties.From.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture), result.Data.First().Date);
+        climateDataServiceMock.Verify(s => s.GetParameterId(IClimateDataService.ParameterId.acc_heating_degree_days_17, 365), Times.Once);
         fusionCache.Dispose();
     }
 
@@ -114,6 +117,7 @@ public class ClimateDataApplicationServiceTests
 
         Assert.AreEqual(day1Date, result.Data[1].Date);
         Assert.AreEqual(expectedSmoothedDay1, result.Data[1].Value);
+        climateDataServiceMock.Verify(s => s.GetParameterId(IClimateDataService.ParameterId.acc_heating_degree_days_17, 365 * numberOfYears), Times.Once);
         fusionCache.Dispose();
     }
 
@@ -251,19 +255,17 @@ public class ClimateDataApplicationServiceTests
     {
         // Arrange
         var climateDataServiceMock = new Mock<IClimateDataService>();
-        // Domain service will throw if the requested limit is invalid (e.g., non-positive)
-        climateDataServiceMock
-            .Setup(s => s.GetParameterId(IClimateDataService.ParameterId.acc_heating_degree_days_17, It.Is<int>(n => n <= 0)))
-            .ThrowsAsync(new ArgumentOutOfRangeException("limit"));
-
         var timeSpanCalculator = new TimeSpanCalculator(new MockDateTimeProviderBuilder().Build());
         var fusionCache = new FusionCache(new FusionCacheOptions());
         var loggerMock = new Mock<ILogger<ClimateDataApplicationService>>();
 
         var service = new ClimateDataApplicationService(climateDataServiceMock.Object, timeSpanCalculator, fusionCache, loggerMock.Object);
 
-        // Act & Assert: passing 0 years should lead to ArgumentOutOfRangeException from the domain service
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(async () => await service.GetAverageHeatingDegreeDays(0));
+        // Act & Assert: invalid years are rejected before calling the domain service.
+        var exception = await Assert.ThrowsExactlyAsync<ArgumentOutOfRangeException>(() => service.GetAverageHeatingDegreeDays(0));
+        Assert.AreEqual("numberOfYears", exception.ParamName);
+        Assert.AreEqual("numberOfYears must be between 1 and 20 (inclusive). (Parameter 'numberOfYears')", exception.Message);
+        climateDataServiceMock.Verify(s => s.GetParameterId(It.IsAny<IClimateDataService.ParameterId>(), It.IsAny<int>()), Times.Never);
         fusionCache.Dispose();
     }
 
@@ -272,18 +274,62 @@ public class ClimateDataApplicationServiceTests
     {
         // Arrange
         var climateDataServiceMock = new Mock<IClimateDataService>();
-        // Domain service will throw if the requested limit is invalid (e.g., greater than 20)
-        climateDataServiceMock
-            .Setup(s => s.GetParameterId(IClimateDataService.ParameterId.acc_heating_degree_days_17, It.Is<int>(n => n > 20)))
-            .ThrowsAsync(new ArgumentOutOfRangeException("limit"));
         var timeSpanCalculator = new TimeSpanCalculator(new MockDateTimeProviderBuilder().Build());
         var fusionCache = new FusionCache(new FusionCacheOptions());
         var loggerMock = new Mock<ILogger<ClimateDataApplicationService>>();
         var service = new ClimateDataApplicationService(climateDataServiceMock.Object, timeSpanCalculator, fusionCache, loggerMock.Object);
 
-        // Act & Assert: passing 21 years should lead to ArgumentOutOfRangeException from the domain service
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(async () => await service.GetAverageHeatingDegreeDays(21));
+        // Act & Assert: invalid years are rejected before calling the domain service.
+        var exception = await Assert.ThrowsExactlyAsync<ArgumentOutOfRangeException>(() => service.GetAverageHeatingDegreeDays(21));
+        Assert.AreEqual("numberOfYears", exception.ParamName);
+        Assert.AreEqual("numberOfYears must be between 1 and 20 (inclusive). (Parameter 'numberOfYears')", exception.Message);
+        climateDataServiceMock.Verify(s => s.GetParameterId(It.IsAny<IClimateDataService.ParameterId>(), It.IsAny<int>()), Times.Never);
         fusionCache.Dispose();
+    }
+
+    [TestMethod]
+    public async Task GetAverageHeatingDegreeDays_AcceptsTwentyYearsAndRequestsCorrectLimit()
+    {
+        var climateDataServiceMock = new Mock<IClimateDataService>();
+        climateDataServiceMock
+            .Setup(service => service.GetParameterId(IClimateDataService.ParameterId.acc_heating_degree_days_17, 365 * 20))
+            .ReturnsAsync(new DmiMetObsData { Features = [] });
+        var timeSpanCalculator = new TimeSpanCalculator(new MockDateTimeProviderBuilder().Build());
+        using var fusionCache = new FusionCache(new FusionCacheOptions());
+        var loggerMock = new Mock<ILogger<ClimateDataApplicationService>>();
+        var service = new ClimateDataApplicationService(climateDataServiceMock.Object, timeSpanCalculator, fusionCache, loggerMock.Object);
+
+        var result = await service.GetAverageHeatingDegreeDays(20);
+
+        Assert.IsNull(result.Data);
+        climateDataServiceMock.Verify(
+            item => item.GetParameterId(IClimateDataService.ParameterId.acc_heating_degree_days_17, 365 * 20),
+            Times.Once);
+    }
+
+    [TestMethod]
+    public async Task GetAverageHeatingDegreeDays_UsesSeparateCacheEntriesForDifferentYearCounts()
+    {
+        var climateDataServiceMock = new Mock<IClimateDataService>();
+        climateDataServiceMock
+            .Setup(service => service.GetParameterId(
+                IClimateDataService.ParameterId.acc_heating_degree_days_17,
+                It.IsAny<int>()))
+            .ReturnsAsync(new DmiMetObsData { Features = [] });
+        var timeSpanCalculator = new TimeSpanCalculator(new MockDateTimeProviderBuilder().Build());
+        using var fusionCache = new FusionCache(new FusionCacheOptions());
+        var loggerMock = new Mock<ILogger<ClimateDataApplicationService>>();
+        var service = new ClimateDataApplicationService(climateDataServiceMock.Object, timeSpanCalculator, fusionCache, loggerMock.Object);
+
+        await service.GetAverageHeatingDegreeDays(1);
+        await service.GetAverageHeatingDegreeDays(2);
+
+        climateDataServiceMock.Verify(
+            item => item.GetParameterId(IClimateDataService.ParameterId.acc_heating_degree_days_17, 365),
+            Times.Once);
+        climateDataServiceMock.Verify(
+            item => item.GetParameterId(IClimateDataService.ParameterId.acc_heating_degree_days_17, 730),
+            Times.Once);
     }
 
     [TestMethod]
@@ -330,6 +376,7 @@ public class ClimateDataApplicationServiceTests
                         Validity = true,
                         NoValuesInCalculation = 24,
                         From = DateTime.Now,
+                        StationId = "06039",
                         Value = 15.0,
                     }
                 }
@@ -351,6 +398,8 @@ public class ClimateDataApplicationServiceTests
         // Assert
         Assert.AreEqual(expectedData.Features.First().Properties.Value, result.Data.First().Value);
         Assert.AreEqual(expectedData.Features.First().Properties.From.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture), result.Data.First().Date);
+        Assert.AreEqual("Mean temperature", result.Name);
+        Assert.AreEqual("Station id: 06039", result.Description);
         fusionCache.Dispose();
     }
 
