@@ -27,6 +27,6 @@ COPY --from=publish /app/publish .
 
 USER appuser
 
-HEALTHCHECK --interval=60s --timeout=5s --retries=3 CMD curl --fail http://localhost:8080/healthcheck || exit 1
+HEALTHCHECK --start-period=300s --interval=30s --timeout=10s --retries=3 CMD curl --fail http://localhost:8080/healthcheck || exit 1
 
 ENTRYPOINT ["dotnet", "DMIProxy.dll"]

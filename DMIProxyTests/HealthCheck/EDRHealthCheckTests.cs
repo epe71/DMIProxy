@@ -48,6 +48,20 @@ public class EDRHealthCheckTests
     }
 
     [TestMethod]
+    public async Task CheckHealthAsync_EmptyHistory_IsHealthy()
+    {
+        var cache = new FusionCache(new FusionCacheOptions());
+        await cache.SetAsync(EdrStatusHistory.CacheKey, new List<int>(), token: TestContext.CancellationToken);
+        var healthCheck = new EDRHealthCheck(cache);
+
+        var result = await healthCheck.CheckHealthAsync(new HealthCheckContext(), TestContext.CancellationToken);
+
+        Assert.AreEqual(HealthStatus.Healthy, result.Status);
+        CollectionAssert.AreEqual(new List<int>(), (List<int>)result.Data["EDR status history"]);
+        cache.Dispose();
+    }
+
+    [TestMethod]
     public async Task CheckHealthAsync_CanceledToken_ThrowsOperationCanceledException()
     {
         var cache = new FusionCache(new FusionCacheOptions());

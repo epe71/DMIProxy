@@ -17,17 +17,20 @@ public class EDRHealthCheck(IFusionCache cache) : IHealthCheck
             { "EDR status history", history ?? [] }
         };
 
-        // Any status other than 200 or 429 is a failure, even if the history is incomplete.
-        if (history is not null && history.Last() != 200 && history.Last() != 429)
+        // An empty history means no EDR request has completed yet, which is normal during startup.
+        if (history is { Count: > 0 })
         {
-            return await Task.FromResult(HealthCheckResult.Unhealthy("EDR returned a failing status", null, data));
-        }
+            var lastStatus = history[^1];
+            if (lastStatus != 200 && lastStatus != 429)
+            {
+                return await Task.FromResult(HealthCheckResult.Unhealthy("EDR returned a failing status", null, data));
+            }
 
-        if (history is not null && history.Last() == 429)
-        {
-            return await Task.FromResult(HealthCheckResult.Degraded("EDR returned HTTP 429", null, data));
+            if (lastStatus == 429)
+            {
+                return await Task.FromResult(HealthCheckResult.Degraded("EDR returned HTTP 429", null, data));
+            }
         }
-
 
         return await Task.FromResult(HealthCheckResult.Healthy("All good", data));
     }
