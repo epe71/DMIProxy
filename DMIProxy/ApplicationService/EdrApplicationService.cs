@@ -79,7 +79,7 @@ public class EdrApplicationService(
     private static Collection<string> BatchForecastParameters(string forecastParameter)
     {
         Collection<string> tempWindPressure = ["temperature-2m", "relative-humidity-2m", "wind-speed", "gust-wind-speed-10m", "wind-dir", "pressure-sealevel"];
-        Collection<string> cloud = ["fraction-of-cloud-cover", "cloud-transmittance", "global-radiation-flux", "total-precipitation"];
+        Collection<string> cloud = ["fraction-of-cloud-cover", "cloud-transmittance", "global-radiation-flux", "total-precipitation", "visibility"];
 
         if (tempWindPressure.Contains(forecastParameter))
         {

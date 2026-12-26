@@ -108,6 +108,7 @@ public class EdrService : IEdrService
             "cloud-transmittance" => new AdjustList(values).Multiply(100).Round(2).Run(),
             "total-precipitation" => new AdjustList(values).Difference().Round(1).Run(),
             "global-radiation-flux" => new AdjustList(values).Difference().Divide(1000).Round(1).Run(),
+            "visibility" => new AdjustList(values).Round(0).Run(),
             _ => values,
         };
     }
