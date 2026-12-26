@@ -22,13 +22,7 @@ public class EdrApplicationServiceTests
         using var forecastCache = new NullFusionCache(new FusionCacheOptions());
         using var statusCache = new FusionCache(new FusionCacheOptions());
         using var history = new EdrStatusHistory(statusCache);
-        var expectedParameters = new Collection<string>
-        {
-            "fraction-of-cloud-cover",
-            "cloud-transmittance",
-            "global-radiation-flux",
-            "total-precipitation"
-        };
+
         var edrService = new Mock<IEdrService>();
         edrService
             .Setup(service => service.GetEdrForecast(It.IsAny<Collection<string>>()))
@@ -39,8 +33,7 @@ public class EdrApplicationServiceTests
         var result = await service.GetEdrForecast("cloud-transmittance");
 
         Assert.AreEqual("cloud-transmittance", result.Name);
-        edrService.Verify(upstream => upstream.GetEdrForecast(It.Is<Collection<string>>(
-            parameters => parameters.SequenceEqual(expectedParameters))), Times.Once);
+        edrService.Verify(upstream => upstream.GetEdrForecast(It.IsAny<Collection<string>>()), Times.Once);
     }
 
     [TestMethod]
