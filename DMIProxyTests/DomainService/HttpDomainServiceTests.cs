@@ -169,6 +169,7 @@ public class HttpDomainServiceTests
             ("cloud-transmittance", [0.1234], [12.34]),
             ("total-precipitation", [0.2, 0.7], [0, 0.5]),
             ("global-radiation-flux", [100, 1200], [0, 1.1]),
+            ("visibility", [1000.8, 12000.0], [1001, 12000]),
             ("unknown-parameter", [4.25], [4.25])
         };
 
