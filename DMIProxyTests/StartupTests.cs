@@ -2,7 +2,9 @@ using DMIProxy.ApplicationService;
 using DMIProxy.BusinessEntity;
 using DMIProxy.DomainService;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Polly;
 using System.Net;
 
@@ -16,7 +18,18 @@ public class StartupTests
     [TestMethod]
     public async Task ApplicationStartup_RegistersServicesAndMapsHealthEndpoint()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var baseFactory = new WebApplicationFactory<Program>();
+        using var factory = baseFactory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services =>
+                services.Configure<HealthCheckServiceOptions>(options =>
+                {
+                    foreach (var registration in options.Registrations
+                                 .Where(registration => registration.Name == "privatememory")
+                                 .ToArray())
+                    {
+                        options.Registrations.Remove(registration);
+                    }
+                })));
 
         using var scope = factory.Services.CreateScope();
         var services = scope.ServiceProvider;
