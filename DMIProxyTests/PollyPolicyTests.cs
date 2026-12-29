@@ -2,7 +2,6 @@
 using Moq;
 using Moq.Protected;
 using Microsoft.Extensions.Logging;
-using Polly;
 using Polly.CircuitBreaker;
 using Polly.RateLimit;
 using System.Net;
@@ -19,14 +18,14 @@ public class PollyPolicyTests
     public async Task RetryPolicy_ShouldRetry_OnStatusCode(HttpStatusCode simulatedHttpStatusCode)
     {
         // Arrange
-        IAsyncPolicy<HttpResponseMessage> retryPolicy = PollyConfiguration.GetRetryPolicy(2, 3);
-        int retryCount = 0;
+        var retryPolicy = PollyConfiguration.GetRetryPolicy(2, 3);
+        var retryCount = 0;
 
         // Mock HTTP handler to simulate responses
         var httpResponseRetry = new HttpResponseMessage(simulatedHttpStatusCode);
         var httpResponseSuccess = new HttpResponseMessage(HttpStatusCode.OK);
         var handlerMock = new Mock<HttpMessageHandler>();
-        handlerMock
+        _ = handlerMock
             .Protected() // Access protected members
             .SetupSequence<Task<HttpResponseMessage>>("SendAsync",
                 ItExpr.IsAny<HttpRequestMessage>(),
@@ -57,13 +56,13 @@ public class PollyPolicyTests
     public async Task RetryPolicy_NoRetry(HttpStatusCode simulatedHttpStatusCode)
     {
         // Arrange
-        IAsyncPolicy<HttpResponseMessage> retryPolicy = PollyConfiguration.GetRetryPolicy(2);
-        int retryCount = 0;
+        var retryPolicy = PollyConfiguration.GetRetryPolicy(2);
+        var retryCount = 0;
 
         // Mock HTTP handler to simulate responses
         var httpResponse = new HttpResponseMessage(simulatedHttpStatusCode);
         var handlerMock = new Mock<HttpMessageHandler>();
-        handlerMock
+        _ = handlerMock
             .Protected() // Access protected members
             .Setup<Task<HttpResponseMessage>>("SendAsync",
                 ItExpr.IsAny<HttpRequestMessage>(),
@@ -94,11 +93,11 @@ public class PollyPolicyTests
     public async Task CircuitBreakerPolicy_OpensOnlyAfterHandledFailures(HttpStatusCode simulatedHttpStatusCode, bool expectedOpen)
     {
         // Arrange
-        IAsyncPolicy<HttpResponseMessage> circuitBreakerPolicy = PollyConfiguration.GetCircuitBreakerPolicy(2);
+        var circuitBreakerPolicy = PollyConfiguration.GetCircuitBreakerPolicy(2);
 
         // Mock HTTP handler to simulate responses
         var handlerMock = new Mock<HttpMessageHandler>();
-        handlerMock
+        _ = handlerMock
             .Protected() // Access protected members
             .Setup<Task<HttpResponseMessage>>("SendAsync",
                 ItExpr.IsAny<HttpRequestMessage>(),
@@ -115,7 +114,7 @@ public class PollyPolicyTests
 
         if (expectedOpen)
         {
-            await Assert.ThrowsAsync<BrokenCircuitException>(() =>
+            _ = await Assert.ThrowsAsync<BrokenCircuitException>(() =>
                 circuitBreakerPolicy.ExecuteAsync(() => httpClient.GetAsync(new Uri("http://example.com"), TestContext.CancellationToken)));
         }
         else
@@ -128,19 +127,19 @@ public class PollyPolicyTests
     [TestMethod]
     public async Task RateLimitPolicies_AreIndependent()
     {
-        IAsyncPolicy<HttpResponseMessage> edrPolicy = PollyConfiguration.GetRateLimitAndCircuitBreakerPolicy(maxCallPerMinute: 1);
-        IAsyncPolicy<HttpResponseMessage> otherDmiPolicy = PollyConfiguration.GetRateLimitAndCircuitBreakerPolicy(maxCallPerMinute: 1);
+        var edrPolicy = PollyConfiguration.GetRateLimitAndCircuitBreakerPolicy(maxCallPerMinute: 1);
+        var otherDmiPolicy = PollyConfiguration.GetRateLimitAndCircuitBreakerPolicy(maxCallPerMinute: 1);
 
         using var edrResponse = await edrPolicy.ExecuteAsync(() => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)));
-        edrResponse.EnsureSuccessStatusCode();
-        await Assert.ThrowsExactlyAsync<RateLimitRejectedException>(async () =>
+        _ = edrResponse.EnsureSuccessStatusCode();
+        _ = await Assert.ThrowsExactlyAsync<RateLimitRejectedException>(async () =>
         {
             using var rejectedResponse = await edrPolicy.ExecuteAsync(() => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)));
         });
 
         using var otherDmiResponse = await otherDmiPolicy.ExecuteAsync(() => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)));
-        otherDmiResponse.EnsureSuccessStatusCode();
-        await Assert.ThrowsExactlyAsync<RateLimitRejectedException>(async () =>
+        _ = otherDmiResponse.EnsureSuccessStatusCode();
+        _ = await Assert.ThrowsExactlyAsync<RateLimitRejectedException>(async () =>
         {
             using var rejectedResponse = await otherDmiPolicy.ExecuteAsync(() => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)));
         });
@@ -150,48 +149,48 @@ public class PollyPolicyTests
     public async Task CircuitBreakerPolicy_LogsBreakHalfOpenAndReset()
     {
         var logger = new CapturingLogger();
-        IAsyncPolicy<HttpResponseMessage> policy = PollyConfiguration.GetCircuitBreakerPolicy(
+        var policy = PollyConfiguration.GetCircuitBreakerPolicy(
             handledEventsAllowedBeforeBreaking: 1,
             durationOfBreak: TimeSpan.FromMilliseconds(30),
             logger: logger);
 
         using var failure = await policy.ExecuteAsync(() => Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)));
         Assert.AreEqual(HttpStatusCode.ServiceUnavailable, failure.StatusCode);
-        await Assert.ThrowsAsync<BrokenCircuitException>(() =>
+        _ = await Assert.ThrowsAsync<BrokenCircuitException>(() =>
             policy.ExecuteAsync(() => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK))));
         await Task.Delay(TimeSpan.FromMilliseconds(60), TestContext.CancellationToken);
         using var success = await policy.ExecuteAsync(() => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)));
 
         Assert.AreEqual(HttpStatusCode.OK, success.StatusCode);
         Assert.AreEqual(LogLevel.Warning, logger.Entries[0].Level);
-        StringAssert.Contains(logger.Entries[0].Message, "Circuit broken", StringComparison.Ordinal);
+        Assert.Contains("Circuit broken", logger.Entries[0].Message, StringComparison.Ordinal);
         Assert.AreEqual(LogLevel.Information, logger.Entries[1].Level);
-        StringAssert.Contains(logger.Entries[1].Message, "half-open", StringComparison.Ordinal);
+        Assert.Contains("half-open", logger.Entries[1].Message, StringComparison.Ordinal);
         Assert.AreEqual(LogLevel.Information, logger.Entries[2].Level);
-        StringAssert.Contains(logger.Entries[2].Message, "Circuit reset", StringComparison.Ordinal);
+        Assert.Contains("Circuit reset", logger.Entries[2].Message, StringComparison.Ordinal);
     }
 
     [TestMethod]
     public async Task CircuitBreakerPolicy_LogsExceptionMessageWhenFailureIsException()
     {
         var logger = new CapturingLogger();
-        IAsyncPolicy<HttpResponseMessage> policy = PollyConfiguration.GetCircuitBreakerPolicy(
+        var policy = PollyConfiguration.GetCircuitBreakerPolicy(
             handledEventsAllowedBeforeBreaking: 1,
             durationOfBreak: TimeSpan.FromSeconds(1),
             logger: logger);
 
-        await Assert.ThrowsExactlyAsync<HttpRequestException>(() =>
+        _ = await Assert.ThrowsExactlyAsync<HttpRequestException>(() =>
             policy.ExecuteAsync(() => Task.FromException<HttpResponseMessage>(new HttpRequestException("upstream offline"))));
 
         Assert.AreEqual(LogLevel.Warning, logger.Entries[0].Level);
-        StringAssert.Contains(logger.Entries[0].Message, "upstream offline", StringComparison.Ordinal);
+        Assert.Contains("upstream offline", logger.Entries[0].Message, StringComparison.Ordinal);
     }
 
     [TestMethod]
     public async Task RateLimitAndCircuitBreakerPolicy_LogsUpstream429AsCircuitFailure()
     {
         var logger = new CapturingLogger();
-        IAsyncPolicy<HttpResponseMessage> policy = PollyConfiguration.GetRateLimitAndCircuitBreakerPolicy(
+        var policy = PollyConfiguration.GetRateLimitAndCircuitBreakerPolicy(
             maxCallPerMinute: 100,
             handledEventsAllowedBeforeBreaking: 1,
             durationOfBreak: TimeSpan.FromMilliseconds(30),
@@ -201,31 +200,31 @@ public class PollyPolicyTests
 
         Assert.AreEqual(HttpStatusCode.TooManyRequests, response.StatusCode);
         Assert.AreEqual(LogLevel.Warning, logger.Entries[0].Level);
-        StringAssert.Contains(logger.Entries[0].Message, "TooManyRequests", StringComparison.Ordinal);
+        Assert.Contains("TooManyRequests", logger.Entries[0].Message, StringComparison.Ordinal);
     }
 
     [TestMethod]
     public async Task RateLimitAndCircuitBreakerPolicy_LogsExceptionDetails()
     {
         var logger = new CapturingLogger();
-        IAsyncPolicy<HttpResponseMessage> policy = PollyConfiguration.GetRateLimitAndCircuitBreakerPolicy(
+        var policy = PollyConfiguration.GetRateLimitAndCircuitBreakerPolicy(
             maxCallPerMinute: 60000,
             handledEventsAllowedBeforeBreaking: 1,
             durationOfBreak: TimeSpan.FromMilliseconds(30),
             logger: logger);
 
-        await Assert.ThrowsExactlyAsync<HttpRequestException>(() =>
+        _ = await Assert.ThrowsExactlyAsync<HttpRequestException>(() =>
             policy.ExecuteAsync(() => Task.FromException<HttpResponseMessage>(new HttpRequestException("upstream offline"))));
 
         Assert.AreEqual(LogLevel.Warning, logger.Entries[0].Level);
-        StringAssert.Contains(logger.Entries[0].Message, "upstream offline", StringComparison.Ordinal);
+        Assert.Contains("upstream offline", logger.Entries[0].Message, StringComparison.Ordinal);
     }
 
     [TestMethod]
     public async Task RateLimitAndCircuitBreakerPolicy_LogsRecoveryAfterBreakDuration()
     {
         var logger = new CapturingLogger();
-        IAsyncPolicy<HttpResponseMessage> policy = PollyConfiguration.GetRateLimitAndCircuitBreakerPolicy(
+        var policy = PollyConfiguration.GetRateLimitAndCircuitBreakerPolicy(
             maxCallPerMinute: 60000,
             handledEventsAllowedBeforeBreaking: 1,
             durationOfBreak: TimeSpan.FromMilliseconds(30),
@@ -234,7 +233,7 @@ public class PollyPolicyTests
         using var failure = await policy.ExecuteAsync(() => Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)));
         Assert.AreEqual(HttpStatusCode.ServiceUnavailable, failure.StatusCode);
         await Task.Delay(TimeSpan.FromMilliseconds(5), TestContext.CancellationToken);
-        await Assert.ThrowsAsync<BrokenCircuitException>(() =>
+        _ = await Assert.ThrowsAsync<BrokenCircuitException>(() =>
             policy.ExecuteAsync(() => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK))));
         await Task.Delay(TimeSpan.FromMilliseconds(60), TestContext.CancellationToken);
         using var success = await policy.ExecuteAsync(() => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)));
@@ -242,9 +241,9 @@ public class PollyPolicyTests
         Assert.AreEqual(HttpStatusCode.OK, success.StatusCode);
         Assert.AreEqual(LogLevel.Warning, logger.Entries[0].Level);
         Assert.AreEqual(LogLevel.Information, logger.Entries[1].Level);
-        StringAssert.Contains(logger.Entries[1].Message, "half-open", StringComparison.Ordinal);
+        Assert.Contains("half-open", logger.Entries[1].Message, StringComparison.Ordinal);
         Assert.AreEqual(LogLevel.Information, logger.Entries[2].Level);
-        StringAssert.Contains(logger.Entries[2].Message, "Circuit reset", StringComparison.Ordinal);
+        Assert.Contains("Circuit reset", logger.Entries[2].Message, StringComparison.Ordinal);
     }
 
     private sealed class CapturingLogger : ILogger
@@ -254,10 +253,8 @@ public class PollyPolicyTests
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
         public bool IsEnabled(LogLevel logLevel) => true;
 
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-        {
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
             Entries.Add((logLevel, formatter(state, exception)));
-        }
     }
 
     private static HttpResponseMessage CreateResponse(HttpStatusCode statusCode) => new(statusCode);

@@ -33,7 +33,7 @@ public class AdjustList(Collection<double> values)
     public AdjustList Difference()
     {
         var differences = new Collection<double> { 0.0 };
-        for (int i = 0; i < _numbers.Count - 1; i++)
+        for (var i = 0; i < _numbers.Count - 1; i++)
         {
             differences.Add(_numbers[i + 1] - _numbers[i]);
         }

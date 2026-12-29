@@ -30,7 +30,7 @@ public class EDRHealthCheckTests
         var result = await healthCheck.CheckHealthAsync(new HealthCheckContext(), TestContext.CancellationToken);
 
         Assert.AreEqual(expectedStatus, result.Status);
-        CollectionAssert.AreEqual(history, (List<int>)result.Data["EDR status history"]);
+        Assert.AreSequenceEqual(history, (List<int>)result.Data["EDR status history"]);
         cache.Dispose();
     }
 
@@ -43,7 +43,7 @@ public class EDRHealthCheckTests
         var result = await healthCheck.CheckHealthAsync(new HealthCheckContext(), TestContext.CancellationToken);
 
         Assert.AreEqual(HealthStatus.Healthy, result.Status);
-        CollectionAssert.AreEqual(new List<int>(), (List<int>)result.Data["EDR status history"]);
+        Assert.AreSequenceEqual(new List<int>(), (List<int>)result.Data["EDR status history"]);
         cache.Dispose();
     }
 
@@ -57,7 +57,7 @@ public class EDRHealthCheckTests
         var result = await healthCheck.CheckHealthAsync(new HealthCheckContext(), TestContext.CancellationToken);
 
         Assert.AreEqual(HealthStatus.Healthy, result.Status);
-        CollectionAssert.AreEqual(new List<int>(), (List<int>)result.Data["EDR status history"]);
+        Assert.AreSequenceEqual(new List<int>(), (List<int>)result.Data["EDR status history"]);
         cache.Dispose();
     }
 
@@ -69,7 +69,7 @@ public class EDRHealthCheckTests
         using var cancellationTokenSource = new CancellationTokenSource();
         await cancellationTokenSource.CancelAsync();
 
-        await Assert.ThrowsExactlyAsync<OperationCanceledException>(() =>
+        _ = await Assert.ThrowsExactlyAsync<OperationCanceledException>(() =>
             healthCheck.CheckHealthAsync(new HealthCheckContext(), cancellationTokenSource.Token));
 
         cache.Dispose();

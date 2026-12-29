@@ -26,9 +26,9 @@ public class DateTimeProviderTests
         var provider = new DateTimeProvider();
 
         // Act
-        DateTime providerValue = provider.UtcNow;
-        DateTime systemValue = DateTime.UtcNow;
-        double deltaMs = Math.Abs((providerValue - systemValue).TotalMilliseconds);
+        var providerValue = provider.UtcNow;
+        var systemValue = DateTime.UtcNow;
+        var deltaMs = Math.Abs((providerValue - systemValue).TotalMilliseconds);
 
         // Assert
         Assert.AreEqual(DateTimeKind.Utc, providerValue.Kind, "UtcNow must return a DateTime with Kind == Utc.");
@@ -49,7 +49,7 @@ public class DateTimeProviderTests
         var provider = new DateTimeProvider();
 
         // Act
-        DateTime result = provider.UtcNow;
+        var result = provider.UtcNow;
 
         // Assert
         Assert.AreEqual(DateTimeKind.Utc, result.Kind, "UtcNow must return DateTimeKind.Utc.");
@@ -75,10 +75,10 @@ public class DateTimeProviderTests
         var provider = new DateTimeProvider();
 
         // Act
-        DateTime providerNow = provider.Now;
-        DateTime systemNow = DateTime.Now;
-        DateTime providerNowUtc = providerNow.ToUniversalTime();
-        DateTime systemUtcNow = DateTime.UtcNow;
+        var providerNow = provider.Now;
+        var systemNow = DateTime.Now;
+        var providerNowUtc = providerNow.ToUniversalTime();
+        var systemUtcNow = DateTime.UtcNow;
 
         // Assert
         // 1) Kind should be Local
@@ -88,12 +88,12 @@ public class DateTimeProviderTests
         Assert.AreNotEqual(default, providerNow, "Now should not be default(DateTime).");
 
         // 3) providerNow should be close to DateTime.Now within tolerance
-        double diffMillisLocal = Math.Abs((providerNow - systemNow).TotalMilliseconds);
+        var diffMillisLocal = Math.Abs((providerNow - systemNow).TotalMilliseconds);
         Assert.IsLessThanOrEqualTo(toleranceMillis, diffMillisLocal,
             $"Provider.Now differs from DateTime.Now by {diffMillisLocal}ms which exceeds tolerance {toleranceMillis}ms.");
 
         // 4) providerNow.ToUniversalTime() should be close to DateTime.UtcNow within tolerance
-        double diffMillisUtc = Math.Abs((providerNowUtc - systemUtcNow).TotalMilliseconds);
+        var diffMillisUtc = Math.Abs((providerNowUtc - systemUtcNow).TotalMilliseconds);
         Assert.IsLessThanOrEqualTo(toleranceMillis, diffMillisUtc,
             $"Provider.Now.ToUniversalTime() differs from DateTime.UtcNow by {diffMillisUtc}ms which exceeds tolerance {toleranceMillis}ms.");
     }

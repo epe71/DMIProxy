@@ -12,7 +12,7 @@ public class DmiUpstreamRateLimitExceptionTests
         using var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
         response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(30));
 
-        var exception = Assert.ThrowsExactly<DmiUpstreamRateLimitException>(() => response.EnsureDmiSuccessStatusCode());
+        var exception = Assert.ThrowsExactly<DmiUpstreamRateLimitException>(response.EnsureDmiSuccessStatusCode);
 
         Assert.AreEqual(HttpStatusCode.TooManyRequests, exception.StatusCode);
         Assert.AreEqual(TimeSpan.FromSeconds(30), exception.RetryAfter);
@@ -24,7 +24,7 @@ public class DmiUpstreamRateLimitExceptionTests
         using var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
         response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(DateTimeOffset.UtcNow.AddMinutes(-1));
 
-        var exception = Assert.ThrowsExactly<DmiUpstreamRateLimitException>(() => response.EnsureDmiSuccessStatusCode());
+        var exception = Assert.ThrowsExactly<DmiUpstreamRateLimitException>(response.EnsureDmiSuccessStatusCode);
 
         Assert.AreEqual(TimeSpan.Zero, exception.RetryAfter);
     }
@@ -42,14 +42,11 @@ public class DmiUpstreamRateLimitExceptionTests
     {
         using var response = new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
 
-        var exception = Assert.ThrowsExactly<HttpRequestException>(() => response.EnsureDmiSuccessStatusCode());
+        var exception = Assert.ThrowsExactly<HttpRequestException>(response.EnsureDmiSuccessStatusCode);
 
         Assert.AreEqual(HttpStatusCode.ServiceUnavailable, exception.StatusCode);
     }
 
     [TestMethod]
-    public void EnsureDmiSuccessStatusCode_NullResponse_ThrowsArgumentNullException()
-    {
-        Assert.ThrowsExactly<ArgumentNullException>(() => DmiHttpResponseExtensions.EnsureDmiSuccessStatusCode(null!));
-    }
+    public void EnsureDmiSuccessStatusCode_NullResponse_ThrowsArgumentNullException() => Assert.ThrowsExactly<ArgumentNullException>(() => DmiHttpResponseExtensions.EnsureDmiSuccessStatusCode(null!));
 }

@@ -34,7 +34,7 @@ public class ClimateDataApplicationServiceTests
             ],
         };
         var climateDataServiceMock = new Mock<IClimateDataService>();
-        climateDataServiceMock
+        _ = climateDataServiceMock
             .Setup(s => s.GetParameterId(IClimateDataService.ParameterId.acc_heating_degree_days_17, It.IsAny<int>()))
             .ReturnsAsync(expectedData);
         var timeSpanCalculator = new TimeSpanCalculator(new MockDateTimeProviderBuilder().Build());
@@ -76,7 +76,7 @@ public class ClimateDataApplicationServiceTests
         };
 
         var climateDataServiceMock = new Mock<IClimateDataService>();
-        climateDataServiceMock
+        _ = climateDataServiceMock
             .Setup(s => s.GetParameterId(IClimateDataService.ParameterId.acc_heating_degree_days_17, It.IsAny<int>()))
             .ReturnsAsync(observation);
 
@@ -127,7 +127,7 @@ public class ClimateDataApplicationServiceTests
         // Arrange
         var observation = new DmiMetObsData { Features = [] };
         var climateDataServiceMock = new Mock<IClimateDataService>();
-        climateDataServiceMock
+        _ = climateDataServiceMock
             .Setup(s => s.GetParameterId(IClimateDataService.ParameterId.acc_heating_degree_days_17, It.IsAny<int>()))
             .ReturnsAsync(observation);
 
@@ -162,7 +162,7 @@ public class ClimateDataApplicationServiceTests
         var observation = new DmiMetObsData { Features = features };
 
         var climateDataServiceMock = new Mock<IClimateDataService>();
-        climateDataServiceMock
+        _ = climateDataServiceMock
             .Setup(s => s.GetParameterId(IClimateDataService.ParameterId.acc_heating_degree_days_17, It.IsAny<int>()))
             .ReturnsAsync(observation);
 
@@ -209,7 +209,7 @@ public class ClimateDataApplicationServiceTests
         var observation = new DmiMetObsData { Features = features };
 
         var climateDataServiceMock = new Mock<IClimateDataService>();
-        climateDataServiceMock
+        _ = climateDataServiceMock
             .Setup(s => s.GetParameterId(IClimateDataService.ParameterId.acc_heating_degree_days_17, It.IsAny<int>()))
             .ReturnsAsync(observation);
 
@@ -235,7 +235,7 @@ public class ClimateDataApplicationServiceTests
     {
         // Arrange
         var climateDataServiceMock = new Mock<IClimateDataService>();
-        climateDataServiceMock
+        _ = climateDataServiceMock
             .Setup(s => s.GetParameterId(IClimateDataService.ParameterId.acc_heating_degree_days_17, It.IsAny<int>()))
             .ThrowsAsync(new InvalidOperationException("Service failure"));
 
@@ -246,7 +246,7 @@ public class ClimateDataApplicationServiceTests
         var service = new ClimateDataApplicationService(climateDataServiceMock.Object, timeSpanCalculator, fusionCache, loggerMock.Object);
 
         // Act & Assert
-        await Assert.ThrowsAsync<InvalidOperationException>(async () => await service.GetAverageHeatingDegreeDays(1));
+        _ = await Assert.ThrowsAsync<InvalidOperationException>(async () => await service.GetAverageHeatingDegreeDays(1));
         fusionCache.Dispose();
     }
 
@@ -291,7 +291,7 @@ public class ClimateDataApplicationServiceTests
     public async Task GetAverageHeatingDegreeDays_AcceptsTwentyYearsAndRequestsCorrectLimit()
     {
         var climateDataServiceMock = new Mock<IClimateDataService>();
-        climateDataServiceMock
+        _ = climateDataServiceMock
             .Setup(service => service.GetParameterId(IClimateDataService.ParameterId.acc_heating_degree_days_17, 365 * 20))
             .ReturnsAsync(new DmiMetObsData { Features = [] });
         var timeSpanCalculator = new TimeSpanCalculator(new MockDateTimeProviderBuilder().Build());
@@ -311,7 +311,7 @@ public class ClimateDataApplicationServiceTests
     public async Task GetAverageHeatingDegreeDays_UsesSeparateCacheEntriesForDifferentYearCounts()
     {
         var climateDataServiceMock = new Mock<IClimateDataService>();
-        climateDataServiceMock
+        _ = climateDataServiceMock
             .Setup(service => service.GetParameterId(
                 IClimateDataService.ParameterId.acc_heating_degree_days_17,
                 It.IsAny<int>()))
@@ -321,8 +321,8 @@ public class ClimateDataApplicationServiceTests
         var loggerMock = new Mock<ILogger<ClimateDataApplicationService>>();
         var service = new ClimateDataApplicationService(climateDataServiceMock.Object, timeSpanCalculator, fusionCache, loggerMock.Object);
 
-        await service.GetAverageHeatingDegreeDays(1);
-        await service.GetAverageHeatingDegreeDays(2);
+        _ = await service.GetAverageHeatingDegreeDays(1);
+        _ = await service.GetAverageHeatingDegreeDays(2);
 
         climateDataServiceMock.Verify(
             item => item.GetParameterId(IClimateDataService.ParameterId.acc_heating_degree_days_17, 365),
@@ -338,7 +338,7 @@ public class ClimateDataApplicationServiceTests
         // Arrange
         var observation = new DmiMetObsData { Features = [] };
         var climateDataServiceMock = new Mock<IClimateDataService>();
-        climateDataServiceMock
+        _ = climateDataServiceMock
             .Setup(s => s.GetParameterId(IClimateDataService.ParameterId.acc_heating_degree_days_17, It.IsAny<int>()))
             .ReturnsAsync(observation);
         var timeSpanCalculator = new TimeSpanCalculator(new MockDateTimeProviderBuilder().Build());
@@ -383,7 +383,7 @@ public class ClimateDataApplicationServiceTests
             ],
         };
         var climateDataServiceMock = new Mock<IClimateDataService>();
-        climateDataServiceMock
+        _ = climateDataServiceMock
             .Setup(s => s.GetParameterId(IClimateDataService.ParameterId.mean_temp, It.IsAny<int>()))
             .ReturnsAsync(expectedData);
         var timeSpanCalculator = new TimeSpanCalculator(new MockDateTimeProviderBuilder().Build());
@@ -409,7 +409,7 @@ public class ClimateDataApplicationServiceTests
         // Arrange
         var observation = new DmiMetObsData { Features = [] };
         var climateDataServiceMock = new Mock<IClimateDataService>();
-        climateDataServiceMock
+        _ = climateDataServiceMock
             .Setup(s => s.GetParameterId(IClimateDataService.ParameterId.mean_temp, It.IsAny<int>()))
             .ReturnsAsync(observation);
         var timeSpanCalculator = new TimeSpanCalculator(new MockDateTimeProviderBuilder().Build());
@@ -435,7 +435,7 @@ public class ClimateDataApplicationServiceTests
     {
         // Arrange
         var climateDataServiceMock = new Mock<IClimateDataService>();
-        climateDataServiceMock
+        _ = climateDataServiceMock
             .Setup(s => s.GetParameterId(IClimateDataService.ParameterId.mean_temp, It.IsAny<int>()))
             .ThrowsAsync(new InvalidOperationException("Service failure"));
         var timeSpanCalculator = new TimeSpanCalculator(new MockDateTimeProviderBuilder().Build());
@@ -445,7 +445,7 @@ public class ClimateDataApplicationServiceTests
         var stationId = "06039";
 
         // Act & Assert
-        await Assert.ThrowsAsync<InvalidOperationException>(async () => await service.GetMeanTemperature(stationId));
+        _ = await Assert.ThrowsAsync<InvalidOperationException>(async () => await service.GetMeanTemperature(stationId));
         fusionCache.Dispose();
     }
 
@@ -470,7 +470,7 @@ public class ClimateDataApplicationServiceTests
             ],
         };
         var climateDataServiceMock = new Mock<IClimateDataService>();
-        climateDataServiceMock
+        _ = climateDataServiceMock
             .Setup(s => s.GetParameterId(IClimateDataService.ParameterId.mean_temp, It.IsAny<int>()))
             .ReturnsAsync(expectedData);
         var timeSpanCalculator = new TimeSpanCalculator(new MockDateTimeProviderBuilder().Build());
@@ -496,7 +496,7 @@ public class ClimateDataApplicationServiceTests
         // Arrange
         var observation = new DmiMetObsData { Features = [] };
         var climateDataServiceMock = new Mock<IClimateDataService>();
-        climateDataServiceMock
+        _ = climateDataServiceMock
             .Setup(s => s.GetParameterId(IClimateDataService.ParameterId.mean_temp, It.IsAny<int>()))
             .ReturnsAsync(observation);
         var timeSpanCalculator = new TimeSpanCalculator(new MockDateTimeProviderBuilder().Build());
@@ -525,7 +525,7 @@ public class ClimateDataApplicationServiceTests
     {
         // Arrange
         var climateDataServiceMock = new Mock<IClimateDataService>();
-        climateDataServiceMock
+        _ = climateDataServiceMock
             .Setup(s => s.GetParameterId(IClimateDataService.ParameterId.mean_temp, It.IsAny<int>()))
             .ThrowsAsync(new ArgumentException("Invalid station ID"));
         var timeSpanCalculator = new TimeSpanCalculator(new MockDateTimeProviderBuilder().Build());
@@ -535,7 +535,7 @@ public class ClimateDataApplicationServiceTests
         var invalidStationId = "invalid";
 
         // Act & Assert
-        await Assert.ThrowsAsync<ArgumentException>(async () => await service.GetMeanTemperature(invalidStationId));
+        _ = await Assert.ThrowsAsync<ArgumentException>(async () => await service.GetMeanTemperature(invalidStationId));
         fusionCache.Dispose();
     }
 }

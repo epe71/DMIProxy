@@ -27,24 +27,24 @@ public class StartupTests
                                  .Where(registration => registration.Name == "privatememory")
                                  .ToArray())
                     {
-                        options.Registrations.Remove(registration);
+                        _ = options.Registrations.Remove(registration);
                     }
                 })));
 
         using var scope = factory.Services.CreateScope();
         var services = scope.ServiceProvider;
-        Assert.IsInstanceOfType<IClimateDataService>(services.GetRequiredService<IClimateDataService>());
-        Assert.IsInstanceOfType<IEdrService>(services.GetRequiredService<IEdrService>());
-        Assert.IsInstanceOfType<IMetObsService>(services.GetRequiredService<IMetObsService>());
-        Assert.IsInstanceOfType<IWebScrapeService>(services.GetRequiredService<IWebScrapeService>());
-        Assert.IsInstanceOfType<ITimeSpanCalculator>(services.GetRequiredService<ITimeSpanCalculator>());
-        Assert.IsInstanceOfType<IClimateDataApplicationService>(services.GetRequiredService<IClimateDataApplicationService>());
-        Assert.IsInstanceOfType<IEdrApplicationService>(services.GetRequiredService<IEdrApplicationService>());
-        Assert.IsInstanceOfType<IMetObsApplicationService>(services.GetRequiredService<IMetObsApplicationService>());
-        Assert.IsInstanceOfType<IWeatherForecastService>(services.GetRequiredService<IWeatherForecastService>());
-        Assert.IsInstanceOfType<IDateTimeProvider>(services.GetRequiredService<IDateTimeProvider>());
-        Assert.IsInstanceOfType<IAsyncPolicy<HttpResponseMessage>>(services.GetRequiredKeyedService<IAsyncPolicy<HttpResponseMessage>>("Edr"));
-        Assert.IsInstanceOfType<IAsyncPolicy<HttpResponseMessage>>(services.GetRequiredKeyedService<IAsyncPolicy<HttpResponseMessage>>("Dmi"));
+        _ = Assert.IsInstanceOfType<IClimateDataService>(services.GetRequiredService<IClimateDataService>());
+        _ = Assert.IsInstanceOfType<IEdrService>(services.GetRequiredService<IEdrService>());
+        _ = Assert.IsInstanceOfType<IMetObsService>(services.GetRequiredService<IMetObsService>());
+        _ = Assert.IsInstanceOfType<IWebScrapeService>(services.GetRequiredService<IWebScrapeService>());
+        _ = Assert.IsInstanceOfType<ITimeSpanCalculator>(services.GetRequiredService<ITimeSpanCalculator>());
+        _ = Assert.IsInstanceOfType<IClimateDataApplicationService>(services.GetRequiredService<IClimateDataApplicationService>());
+        _ = Assert.IsInstanceOfType<IEdrApplicationService>(services.GetRequiredService<IEdrApplicationService>());
+        _ = Assert.IsInstanceOfType<IMetObsApplicationService>(services.GetRequiredService<IMetObsApplicationService>());
+        _ = Assert.IsInstanceOfType<IWeatherForecastService>(services.GetRequiredService<IWeatherForecastService>());
+        _ = Assert.IsInstanceOfType<IDateTimeProvider>(services.GetRequiredService<IDateTimeProvider>());
+        _ = Assert.IsInstanceOfType<IAsyncPolicy<HttpResponseMessage>>(services.GetRequiredKeyedService<IAsyncPolicy<HttpResponseMessage>>("Edr"));
+        _ = Assert.IsInstanceOfType<IAsyncPolicy<HttpResponseMessage>>(services.GetRequiredKeyedService<IAsyncPolicy<HttpResponseMessage>>("Dmi"));
         Assert.AreSame(services.GetRequiredService<EdrStatusHistory>(), services.GetRequiredService<EdrStatusHistory>());
 
         var httpClientFactory = services.GetRequiredService<IHttpClientFactory>();

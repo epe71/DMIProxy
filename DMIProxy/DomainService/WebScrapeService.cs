@@ -28,9 +28,9 @@ public class WebScrapeService : IWebScrapeService
         try
         {
             var response = await _httpClient.GetAsync(new Uri(baseUrl + stationId));
-            response.EnsureSuccessStatusCode();
+            _ = response.EnsureSuccessStatusCode();
             var jsonResponse = await response.Content.ReadAsStringAsync();
-            using JsonDocument doc = JsonDocument.Parse(jsonResponse);
+            using var doc = JsonDocument.Parse(jsonResponse);
             var regionalForecast = doc.RootElement.GetProperty("regionalForecast");
             return ParseJson(regionalForecast);
         }

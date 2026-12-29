@@ -94,7 +94,7 @@ public class DefaultExceptionHandlerTests
     {
         var handler = new DefaultExceptionHandler(NullLogger<DefaultExceptionHandler>.Instance);
 
-        await Assert.ThrowsExactlyAsync<ArgumentNullException>(() =>
+        _ = await Assert.ThrowsExactlyAsync<ArgumentNullException>(() =>
             handler.TryHandleAsync(null!, new InvalidOperationException("test"), TestContext.CancellationToken).AsTask());
     }
 
@@ -103,7 +103,7 @@ public class DefaultExceptionHandlerTests
     {
         var handler = new DefaultExceptionHandler(NullLogger<DefaultExceptionHandler>.Instance);
 
-        await Assert.ThrowsExactlyAsync<ArgumentNullException>(() =>
+        _ = await Assert.ThrowsExactlyAsync<ArgumentNullException>(() =>
             handler.TryHandleAsync(new DefaultHttpContext(), null!, TestContext.CancellationToken).AsTask());
     }
 
@@ -114,7 +114,7 @@ public class DefaultExceptionHandlerTests
         using var cancellationTokenSource = new CancellationTokenSource();
         await cancellationTokenSource.CancelAsync();
 
-        await Assert.ThrowsExactlyAsync<OperationCanceledException>(() =>
+        _ = await Assert.ThrowsExactlyAsync<OperationCanceledException>(() =>
             handler.TryHandleAsync(new DefaultHttpContext(), new InvalidOperationException("test"), cancellationTokenSource.Token).AsTask());
     }
 

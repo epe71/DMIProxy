@@ -28,11 +28,13 @@ public static class DmiHttpResponseExtensions
             }
 
             if (retryAfter < TimeSpan.Zero)
+            {
                 retryAfter = TimeSpan.Zero;
+            }
 
             throw new DmiUpstreamRateLimitException(retryAfter);
         }
 
-        response.EnsureSuccessStatusCode();
+        _ = response.EnsureSuccessStatusCode();
     }
 }

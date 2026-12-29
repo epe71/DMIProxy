@@ -19,13 +19,13 @@ public class EdrApplicationServiceStatusTests
         var cache = new FusionCache(new FusionCacheOptions());
         using var history = new EdrStatusHistory(cache);
         var edrService = new Mock<IEdrService>();
-        edrService.Setup(service => service.GetEdrForecast(It.IsAny<Collection<string>>()))
+        _ = edrService.Setup(service => service.GetEdrForecast(It.IsAny<Collection<string>>()))
             .ReturnsAsync(new EdrForecastResult(HttpStatusCode.OK,
                 [new HomeAssistantDTO { Name = "wind-speed", Description = "Wind", Data = [] }]));
         var applicationService = new EdrApplicationService(edrService.Object, cache, history, NullLogger<EdrApplicationService>.Instance);
 
         // Act
-        await applicationService.GetEdrForecast("wind-speed");
+        _ = await applicationService.GetEdrForecast("wind-speed");
 
         // Assert
         var result = await cache.TryGetAsync<List<int>>(EdrStatusHistory.CacheKey, token: TestContext.CancellationToken);
@@ -40,13 +40,13 @@ public class EdrApplicationServiceStatusTests
         var cache = new FusionCache(new FusionCacheOptions());
         using var history = new EdrStatusHistory(cache);
         var edrService = new Mock<IEdrService>();
-        edrService.Setup(service => service.GetEdrForecast(It.IsAny<Collection<string>>()))
+        _ = edrService.Setup(service => service.GetEdrForecast(It.IsAny<Collection<string>>()))
             .ReturnsAsync(new EdrForecastResult(HttpStatusCode.Created,
                 [new HomeAssistantDTO { Name = "temperature-2m", Description = "Temperature", Data = [] }]));
         var applicationService = new EdrApplicationService(edrService.Object, cache, history, NullLogger<EdrApplicationService>.Instance);
 
         // Act
-        await applicationService.GetEdrForecast("temperature-2m");
+        _ = await applicationService.GetEdrForecast("temperature-2m");
 
         // Assert
         var result = await cache.TryGetAsync<List<int>>(EdrStatusHistory.CacheKey, token: TestContext.CancellationToken);
@@ -61,7 +61,7 @@ public class EdrApplicationServiceStatusTests
         var cache = new FusionCache(new FusionCacheOptions());
         using var history = new EdrStatusHistory(cache);
         var edrService = new Mock<IEdrService>();
-        edrService.Setup(service => service.GetEdrForecast(It.IsAny<Collection<string>>()))
+        _ = edrService.Setup(service => service.GetEdrForecast(It.IsAny<Collection<string>>()))
             .ReturnsAsync(new EdrForecastResult(HttpStatusCode.OK,
             [
                 new HomeAssistantDTO { Name = "temperature-2m", Description = "Temperature", Data = [] },
@@ -70,7 +70,7 @@ public class EdrApplicationServiceStatusTests
         var applicationService = new EdrApplicationService(edrService.Object, cache, history, NullLogger<EdrApplicationService>.Instance);
 
         // Act
-        await applicationService.GetEdrForecast("temperature-2m");
+        _ = await applicationService.GetEdrForecast("temperature-2m");
 
         // Assert
         var temperature = await cache.TryGetAsync<HomeAssistantDTO>("EDR-temperature-2m", token: TestContext.CancellationToken);
@@ -92,7 +92,7 @@ public class EdrApplicationServiceStatusTests
         using var history = new EdrStatusHistory(cache);
         history.Capacity = 3;
         var edrService = new Mock<IEdrService>();
-        edrService.SetupSequence(service => service.GetEdrForecast(It.IsAny<Collection<string>>()))
+        _ = edrService.SetupSequence(service => service.GetEdrForecast(It.IsAny<Collection<string>>()))
             .ThrowsAsync(new DmiUpstreamRateLimitException(null))
             .ThrowsAsync(new HttpRequestException("Upstream error", null, HttpStatusCode.InternalServerError))
             .ThrowsAsync(new HttpRequestException("No response"));
@@ -113,7 +113,7 @@ public class EdrApplicationServiceStatusTests
     {
         try
         {
-            await request();
+            _ = await request();
         }
         catch (HttpRequestException)
         {

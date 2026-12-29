@@ -43,7 +43,7 @@ public class PropertiesTests
                 Observed = observedValue
             };
 
-            bool actual = sut.ThisHour();
+            var actual = sut.ThisHour();
 
             // Assert
             Assert.AreEqual(expected, actual, $"Case '{caseName}' expected {expected} but was {actual}. Observed={observedValue:o}, ReferenceNow={referenceNow:o}");
@@ -80,7 +80,7 @@ public class PropertiesTests
             };
 
             // Act
-            double actual = sut.Rain1h();
+            var actual = sut.Rain1h();
 
             // Assert
             if (double.IsNaN(expected))

@@ -1,9 +1,8 @@
 ﻿using DMIProxy.Contract;
 
-namespace DMIProxy.ApplicationService
+namespace DMIProxy.ApplicationService;
+
+public interface IMetObsApplicationService
 {
-    public interface IMetObsApplicationService
-    {
-        public Task<RainDTO> GetRain(string stationId);
-    }
+    Task<RainDTO> GetRain(string stationId);
 }

@@ -32,10 +32,10 @@ public class DmiHttpLoggingHandlerTests
         Assert.AreEqual(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         var log = logger.Entries.Single();
         Assert.AreEqual(LogLevel.Warning, log.Level);
-        StringAssert.Contains(log.Message, "EventType=DmiHttpResponse", StringComparison.Ordinal);
-        StringAssert.Contains(log.Message, "ApiType=metObs", StringComparison.Ordinal);
-        StringAssert.Contains(log.Message, "RetryAfterMs=10000", StringComparison.Ordinal);
-        StringAssert.Contains(log.Message, "CorrelationId=correlation-123", StringComparison.Ordinal);
+        Assert.Contains("EventType=DmiHttpResponse", log.Message, StringComparison.Ordinal);
+        Assert.Contains("ApiType=metObs", log.Message, StringComparison.Ordinal);
+        Assert.Contains("RetryAfterMs=10000", log.Message, StringComparison.Ordinal);
+        Assert.Contains("CorrelationId=correlation-123", log.Message, StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -71,8 +71,8 @@ public class DmiHttpLoggingHandlerTests
         Assert.AreEqual(HttpStatusCode.TooManyRequests, response.StatusCode);
         var log = logger.Entries.Single();
         Assert.AreEqual(LogLevel.Warning, log.Level);
-        StringAssert.Contains(log.Message, "RetryAfterDateUtc=", StringComparison.Ordinal);
-        StringAssert.Contains(log.Message, "RetryAfterMs=", StringComparison.Ordinal);
+        Assert.Contains("RetryAfterDateUtc=", log.Message, StringComparison.Ordinal);
+        Assert.Contains("RetryAfterMs=", log.Message, StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -88,8 +88,8 @@ public class DmiHttpLoggingHandlerTests
         Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
         var log = logger.Entries.Single();
         Assert.AreEqual(LogLevel.Information, log.Level);
-        StringAssert.Contains(log.Message, "ApiType=unknown", StringComparison.Ordinal);
-        StringAssert.Contains(log.Message, "EventType=DmiHttpResponse", StringComparison.Ordinal);
+        Assert.Contains("ApiType=unknown", log.Message, StringComparison.Ordinal);
+        Assert.Contains("EventType=DmiHttpResponse", log.Message, StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -100,14 +100,14 @@ public class DmiHttpLoggingHandlerTests
         using var handler = new DmiHttpLoggingHandler(logger) { InnerHandler = innerHandler };
         using var client = new HttpClient(handler);
 
-        await Assert.ThrowsExactlyAsync<HttpRequestException>(() =>
+        _ = await Assert.ThrowsExactlyAsync<HttpRequestException>(() =>
             client.GetAsync(new Uri("https://opendataapi.dmi.dk/v1/forecastedr/position"), TestContext.CancellationToken));
 
         var log = logger.Entries.Single();
         Assert.AreEqual(LogLevel.Error, log.Level);
-        StringAssert.Contains(log.Message, "EventType=DmiTransportFailure", StringComparison.Ordinal);
-        StringAssert.Contains(log.Message, "ApiType=forecastedr", StringComparison.Ordinal);
-        Assert.IsInstanceOfType<HttpRequestException>(log.Exception);
+        Assert.Contains("EventType=DmiTransportFailure", log.Message, StringComparison.Ordinal);
+        Assert.Contains("ApiType=forecastedr", log.Message, StringComparison.Ordinal);
+        _ = Assert.IsInstanceOfType<HttpRequestException>(log.Exception);
     }
 
     [TestMethod]
@@ -128,13 +128,13 @@ public class DmiHttpLoggingHandlerTests
         using var request = new HttpRequestMessage(HttpMethod.Get, "https://opendataapi.dmi.dk/v2/climateData/items");
         request.Headers.Add("X-Correlation-ID", "local-limit-456");
 
-        await Assert.ThrowsExactlyAsync<RateLimitRejectedException>(() => client.SendAsync(request, TestContext.CancellationToken));
+        _ = await Assert.ThrowsExactlyAsync<RateLimitRejectedException>(() => client.SendAsync(request, TestContext.CancellationToken));
 
         var log = logger.Entries.Single();
         Assert.AreEqual(LogLevel.Warning, log.Level);
-        StringAssert.Contains(log.Message, "EventType=LocalRateLimitRejection", StringComparison.Ordinal);
-        StringAssert.Contains(log.Message, "ApiType=climateData", StringComparison.Ordinal);
-        StringAssert.Contains(log.Message, "CorrelationId=local-limit-456", StringComparison.Ordinal);
+        Assert.Contains("EventType=LocalRateLimitRejection", log.Message, StringComparison.Ordinal);
+        Assert.Contains("ApiType=climateData", log.Message, StringComparison.Ordinal);
+        Assert.Contains("CorrelationId=local-limit-456", log.Message, StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -153,12 +153,12 @@ public class DmiHttpLoggingHandlerTests
         using var handler = new DmiLocalRateLimitLoggingHandler(logger) { InnerHandler = innerHandler };
         using var client = new HttpClient(handler);
 
-        await Assert.ThrowsExactlyAsync<RateLimitRejectedException>(() =>
+        _ = await Assert.ThrowsExactlyAsync<RateLimitRejectedException>(() =>
             client.GetAsync(new Uri("https://opendataapi.dmi.dk/v2"), TestContext.CancellationToken));
 
         var log = logger.Entries.Single();
-        StringAssert.Contains(log.Message, "ApiType=unknown", StringComparison.Ordinal);
-        StringAssert.Contains(log.Message, "CorrelationId=", StringComparison.Ordinal);
+        Assert.Contains("ApiType=unknown", log.Message, StringComparison.Ordinal);
+        Assert.Contains("CorrelationId=", log.Message, StringComparison.Ordinal);
     }
 
     private sealed class CapturingLogger<T> : ILogger<T>
@@ -168,17 +168,11 @@ public class DmiHttpLoggingHandlerTests
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
         public bool IsEnabled(LogLevel logLevel) => true;
 
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-        {
-            Entries.Add((logLevel, formatter(state, exception), exception));
-        }
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) => Entries.Add((logLevel, formatter(state, exception), exception));
     }
 
     private sealed class ResponseHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> responseFactory) : HttpMessageHandler
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            return responseFactory(request, cancellationToken);
-        }
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => responseFactory(request, cancellationToken);
     }
 }

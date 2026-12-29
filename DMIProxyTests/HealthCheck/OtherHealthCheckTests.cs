@@ -46,7 +46,7 @@ public class OtherHealthCheckTests
 
         Assert.AreEqual(HealthStatus.Degraded, result.Status);
         Assert.AreEqual("No MetObs data", result.Description);
-        Assert.IsEmpty(result.Data!);
+        Assert.IsEmpty(result.Data);
     }
 
     [TestMethod]
@@ -59,7 +59,7 @@ public class OtherHealthCheckTests
         var result = await healthCheck.CheckHealthAsync(new HealthCheckContext(), TestContext.CancellationToken);
 
         Assert.AreEqual(HealthStatus.Degraded, result.Status);
-        Assert.AreEqual("station-1", result.Data!["Station id"]);
+        Assert.AreEqual("station-1", result.Data["Station id"]);
     }
 
     [TestMethod]
@@ -90,7 +90,7 @@ public class OtherHealthCheckTests
 
         Assert.AreEqual(expectedStatus, result.Status);
         Assert.AreEqual(expectedDescription, result.Description);
-        Assert.AreEqual(stationId, result.Data!["Station id"]);
+        Assert.AreEqual(stationId, result.Data["Station id"]);
     }
 
     [TestMethod]
@@ -118,10 +118,7 @@ public class OtherHealthCheckTests
         Assert.AreEqual("All good", result.Description);
     }
 
-    private static MetObsHealthCheck CreateMetObsHealthCheck(IFusionCache cache)
-    {
-        return new MetObsHealthCheck(cache, new FixedDateTimeProvider(new DateTime(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc)));
-    }
+    private static MetObsHealthCheck CreateMetObsHealthCheck(IFusionCache cache) => new(cache, new FixedDateTimeProvider(new DateTime(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc)));
 
     private sealed class FixedDateTimeProvider(DateTime utcNow) : IDateTimeProvider
     {

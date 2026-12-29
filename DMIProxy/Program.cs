@@ -79,11 +79,12 @@ builder.Services.AddFusionCache()
         JitterMaxDuration = TimeSpan.FromSeconds(2)
     });
 
-// Keep separate process-wide rate limiters and circuit breakers for EDR and other DMI requests.
+// EDR calls are queued per process; the circuit breaker still prevents repeated calls during outages.
+builder.Services.AddSingleton<EdrRequestPacer>(_ => new(TimeSpan.FromMinutes(1)));
 builder.Services.AddKeyedSingleton("Edr", (sp, _) =>
 {
     var logger = sp.GetRequiredService<ILogger<PollyConfiguration>>();
-    return PollyConfiguration.GetRateLimitAndCircuitBreakerPolicy(maxCallPerMinute: 1, logger: logger);
+    return PollyConfiguration.GetCircuitBreakerPolicy(logger: logger);
 });
 builder.Services.AddKeyedSingleton("Dmi", (sp, _) =>
 {
@@ -96,9 +97,9 @@ builder.Services.AddHttpClient("EdrClient", client =>
 {
     client.Timeout = TimeSpan.FromSeconds(120);
 })
-.AddHttpMessageHandler<DmiLocalRateLimitLoggingHandler>()
 .AddPolicyHandler(PollyConfiguration.GetRetryPolicy())
 .AddPolicyHandler((sp, request) => sp.GetRequiredKeyedService<IAsyncPolicy<HttpResponseMessage>>("Edr"))
+.AddHttpMessageHandler<EdrRequestQueueHandler>()
 .AddHttpMessageHandler<DmiHttpLoggingHandler>();
 
 // Policy-specific DMI clients (for non-EDR requests)
@@ -120,6 +121,7 @@ builder.Services.AddHttpClient("LongTimeOutClient", client =>
 .AddPolicyHandler(PollyConfiguration.GetRetryPolicy());
 
 builder.Services.AddTransient<DmiLocalRateLimitLoggingHandler>();
+builder.Services.AddTransient<EdrRequestQueueHandler>();
 builder.Services.AddTransient<DmiHttpLoggingHandler>();
 
 // Serilog configuration with trace enrichment
@@ -139,8 +141,8 @@ var app = builder.Build();
 // Configure the HTTP request pipeline.
 //if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
+    _ = app.UseSwagger();
+    _ = app.UseSwaggerUI();
 }
 
 app.MapHealthChecks("/healthcheck", new HealthCheckOptions
@@ -158,5 +160,3 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
-
-public partial class Program { }

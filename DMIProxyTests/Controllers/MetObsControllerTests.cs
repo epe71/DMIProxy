@@ -23,7 +23,7 @@ public class MetObsControllerTests
         };
 
         var metObsServiceMock = new Mock<IMetObsApplicationService>();
-        metObsServiceMock
+        _ = metObsServiceMock
             .Setup(s => s.GetRain(It.IsAny<string>()))
             .ReturnsAsync(expectedRainDTO);
 
@@ -41,7 +41,7 @@ public class MetObsControllerTests
         var result = await controller.GetRain("06072");
 
         // Assert
-        Assert.IsInstanceOfType<JsonResult>(result);
+        _ = Assert.IsInstanceOfType<JsonResult>(result);
         var jsonResult = result as JsonResult;
         Assert.IsNotNull(jsonResult);
 
@@ -69,7 +69,7 @@ public class MetObsControllerTests
         };
 
         var edrServiceMock = new Mock<IEdrApplicationService>();
-        edrServiceMock
+        _ = edrServiceMock
             .Setup(s => s.GetEdrForecast(It.IsAny<string>()))
             .ReturnsAsync(expectedForecastDTO);
 
@@ -87,7 +87,7 @@ public class MetObsControllerTests
         var result = await controller.GetEdrForecast("sampleParameter");
 
         // Assert
-        Assert.IsInstanceOfType<JsonResult>(result);
+        _ = Assert.IsInstanceOfType<JsonResult>(result);
         var jsonResult = result as JsonResult;
         Assert.IsNotNull(jsonResult);
         var actualForecastDTO = jsonResult.Value as HomeAssistantDTO;
@@ -109,7 +109,7 @@ public class MetObsControllerTests
         };
 
         var weatherForecastServiceMock = new Mock<IWeatherForecastService>();
-        weatherForecastServiceMock
+        _ = weatherForecastServiceMock
             .Setup(s => s.GetWeatherForecast(It.IsAny<string>()))
             .ReturnsAsync(expectedForecast);
 
@@ -127,7 +127,7 @@ public class MetObsControllerTests
         var result = await controller.GetWeatherForecast("station123");
 
         // Assert
-        Assert.IsInstanceOfType<JsonResult>(result);
+        _ = Assert.IsInstanceOfType<JsonResult>(result);
         var jsonResult = result as JsonResult;
         Assert.IsNotNull(jsonResult);
         var forecast = jsonResult.Value as ForecastMessageDTO;
@@ -147,7 +147,7 @@ public class MetObsControllerTests
             Data = []
         };
         var climateDataService = new Mock<IClimateDataApplicationService>();
-        climateDataService
+        _ = climateDataService
             .Setup(service => service.GetHeatingDegreeDays())
             .ReturnsAsync(expected);
         var controller = CreateController(climateDataService: climateDataService.Object);
@@ -170,7 +170,7 @@ public class MetObsControllerTests
             Data = []
         };
         var climateDataService = new Mock<IClimateDataApplicationService>();
-        climateDataService
+        _ = climateDataService
             .Setup(service => service.GetAverageHeatingDegreeDays(numberOfYears))
             .ReturnsAsync(expected);
         var controller = CreateController(climateDataService: climateDataService.Object);
@@ -182,12 +182,9 @@ public class MetObsControllerTests
         climateDataService.Verify(service => service.GetAverageHeatingDegreeDays(numberOfYears), Times.Once);
     }
 
-    private static MetObsController CreateController(IClimateDataApplicationService? climateDataService = null)
-    {
-        return new MetObsController(
+    private static MetObsController CreateController(IClimateDataApplicationService? climateDataService = null) => new(
             Mock.Of<IMetObsApplicationService>(),
             Mock.Of<IEdrApplicationService>(),
             Mock.Of<IWeatherForecastService>(),
             climateDataService ?? Mock.Of<IClimateDataApplicationService>());
-    }
 }

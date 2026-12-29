@@ -23,10 +23,10 @@ public class WeatherForecastServiceTests
             Forecast = "Temp. 20°C. I aften bliver det klart."
         };
         var webScrapeServiceMock = new Mock<IWebScrapeService>();
-        webScrapeServiceMock.Setup(s => s.GetWeatherForecast(stationId)).ReturnsAsync(forecast);
+        _ = webScrapeServiceMock.Setup(s => s.GetWeatherForecast(stationId)).ReturnsAsync(forecast);
 
         var timeSpanCalculatorMock = new Mock<ITimeSpanCalculator>();
-        timeSpanCalculatorMock.Setup(t => t.FixTime(It.Is<Collection<TimeOnly>>(times =>
+        _ = timeSpanCalculatorMock.Setup(t => t.FixTime(It.Is<Collection<TimeOnly>>(times =>
             times.SequenceEqual(new[] { new TimeOnly(6, 0), new TimeOnly(10, 0), new TimeOnly(18, 0) }))))
             .Returns(TimeSpan.FromHours(1));
 
@@ -51,7 +51,7 @@ public class WeatherForecastServiceTests
     {
         using var cache = new FusionCache(new FusionCacheOptions());
         var webScrapeServiceMock = new Mock<IWebScrapeService>();
-        webScrapeServiceMock
+        _ = webScrapeServiceMock
             .Setup(service => service.GetWeatherForecast(It.IsAny<string>()))
             .ReturnsAsync((string stationId) => new TextForecast
             {
@@ -60,7 +60,7 @@ public class WeatherForecastServiceTests
                 Forecast = $"Weather for {stationId}"
             });
         var timeSpanCalculatorMock = new Mock<ITimeSpanCalculator>();
-        timeSpanCalculatorMock
+        _ = timeSpanCalculatorMock
             .Setup(calculator => calculator.FixTime(It.IsAny<Collection<TimeOnly>>()))
             .Returns(TimeSpan.FromHours(1));
         var service = new WeatherForecastService(webScrapeServiceMock.Object, timeSpanCalculatorMock.Object, cache);

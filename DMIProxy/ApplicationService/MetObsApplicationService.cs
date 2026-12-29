@@ -1,5 +1,4 @@
-﻿using DMIProxy.BusinessEntity.MetObs;
-using DMIProxy.Contract;
+﻿using DMIProxy.Contract;
 using DMIProxy.DomainService;
 using ZiggyCreatures.Caching.Fusion;
 
@@ -26,12 +25,7 @@ public class MetObsApplicationService(
 
     private async Task<RainDTO> GetRain_NoCache(string stationId)
     {
-        DmiMetObsData result = await metObsService.GetRain(stationId);
-        if (result == null)
-        {
-            // Handle the case where result is null
-            throw new InvalidOperationException("Failed to retrieve rain data.");
-        }
+        var result = await metObsService.GetRain(stationId) ?? throw new InvalidOperationException("Failed to retrieve rain data.");
         var rainDto = new RainDTO()
         {
             Rain1h = result.Rain1h(),

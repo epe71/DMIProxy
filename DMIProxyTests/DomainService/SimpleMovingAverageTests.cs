@@ -8,8 +8,8 @@ public class SimpleMovingAverageTests
     [TestMethod]
     public void Constructor_NonPositiveWindow_ThrowsArgumentOutOfRangeException()
     {
-        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new SimpleMovingAverage(0));
-        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new SimpleMovingAverage(-1));
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new SimpleMovingAverage(0));
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new SimpleMovingAverage(-1));
     }
 
     [TestMethod]

@@ -49,7 +49,7 @@ public class ClimateDataApplicationService(
         {
             Name = "Accumulated heating degree days",
             Description = "Accumulated heating degree days with base 17°C for Denmark",
-            Data = new Collection<PointDTO>(dataPoints)
+            Data = [with(dataPoints)]
         };
 
         return homeAssistantDTO;
@@ -57,7 +57,7 @@ public class ClimateDataApplicationService(
 
     public async Task<HomeAssistantDTO> GetAverageHeatingDegreeDays(int numberOfYears)
     {
-        if (numberOfYears < 1 || numberOfYears > 20)
+        if (numberOfYears is < 1 or > 20)
         {
             throw new ArgumentOutOfRangeException(nameof(numberOfYears), "numberOfYears must be between 1 and 20 (inclusive).");
         }
@@ -80,7 +80,7 @@ public class ClimateDataApplicationService(
             return new HomeAssistantDTO();
         }
 
-        int thisYear = DateTime.Now.Year;
+        var thisYear = DateTime.Now.Year;
         var dataPoints = observation.Features.GroupBy(f => f.Properties.From.DayOfYear)
             .Select(g => new PointDTO
             {
@@ -92,7 +92,7 @@ public class ClimateDataApplicationService(
 
         var calculator = new SimpleMovingAverage(k: 7);
         var updatedDataPoints = new Collection<PointDTO>();
-        foreach (PointDTO point in dataPoints)
+        foreach (var point in dataPoints)
         {
             var sma = calculator.Update(point.Value);
             updatedDataPoints.Add(new PointDTO
@@ -132,7 +132,7 @@ public class ClimateDataApplicationService(
         }
 
         var dataPoints = observation.Features
-            .Where(f => f.Properties.Validity == true)
+            .Where(f => f.Properties.Validity)
             .Select(f => new PointDTO
             {
                 Date = f.Properties.From.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture),
@@ -143,7 +143,7 @@ public class ClimateDataApplicationService(
         {
             Name = "Mean temperature",
             Description = $"Station id: {observation.Features.First().Properties.StationId}",
-            Data = new Collection<PointDTO>(dataPoints)
+            Data = [.. dataPoints]
         };
 
         return homeAssistantDTO;

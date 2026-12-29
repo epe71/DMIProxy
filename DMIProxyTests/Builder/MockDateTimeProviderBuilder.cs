@@ -30,7 +30,7 @@ public class MockDateTimeProviderBuilder
     public MockDateTimeProviderBuilder WithDateTime(DateTime dateTime)
     {
         _date = dateTime;
-        mockDateTime.Setup(d => d.Now).Returns(_date);
+        _ = mockDateTime.Setup(d => d.Now).Returns(_date);
         return this;
     }
 
@@ -41,7 +41,7 @@ public class MockDateTimeProviderBuilder
     /// <returns></returns>
     public MockDateTimeProviderBuilder WithUtcDateTime(DateTime dateTime)
     {
-        mockDateTime.Setup(d => d.UtcNow).Returns(dateTime);
+        _ = mockDateTime.Setup(d => d.UtcNow).Returns(dateTime);
         return this;
     }
 
@@ -57,7 +57,7 @@ public class MockDateTimeProviderBuilder
         var sequence = mockDateTime.SetupSequence(d => d.UtcNow);
         foreach (var dateTime in dateTimes)
         {
-            sequence.Returns(dateTime);
+            _ = sequence.Returns(dateTime);
         }
         return this;
     }

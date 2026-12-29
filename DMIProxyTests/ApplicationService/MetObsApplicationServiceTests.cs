@@ -46,10 +46,10 @@ public class MetObsApplicationServiceTests
         };
 
         var metObsServiceMock = new Mock<IMetObsService>();
-        metObsServiceMock.Setup(s => s.GetRain(stationId)).ReturnsAsync(metObsData);
+        _ = metObsServiceMock.Setup(s => s.GetRain(stationId)).ReturnsAsync(metObsData);
 
         var timeSpanCalculatorMock = new Mock<ITimeSpanCalculator>();
-        timeSpanCalculatorMock.Setup(t => t.AtTheTopOfTheHour(3)).Returns(TimeSpan.FromHours(3));
+        _ = timeSpanCalculatorMock.Setup(t => t.AtTheTopOfTheHour(3)).Returns(TimeSpan.FromHours(3));
 
         var nullCache = new NullFusionCache(new FusionCacheOptions());
         var service = new MetObsApplicationService(metObsServiceMock.Object, timeSpanCalculatorMock.Object, nullCache);
@@ -74,7 +74,7 @@ public class MetObsApplicationServiceTests
 
         var metObsServiceMock = new Mock<IMetObsService>();
         var timeSpanCalculatorMock = new Mock<ITimeSpanCalculator>();
-        timeSpanCalculatorMock.Setup(t => t.AtTheTopOfTheHour(3)).Returns(TimeSpan.FromHours(3));
+        _ = timeSpanCalculatorMock.Setup(t => t.AtTheTopOfTheHour(3)).Returns(TimeSpan.FromHours(3));
 
         var nullCache = new NullFusionCache(new FusionCacheOptions());
         var service = new MetObsApplicationService(metObsServiceMock.Object, timeSpanCalculatorMock.Object, nullCache);
@@ -92,7 +92,7 @@ public class MetObsApplicationServiceTests
     {
         using var cache = new FusionCache(new FusionCacheOptions());
         var metObsServiceMock = new Mock<IMetObsService>();
-        metObsServiceMock
+        _ = metObsServiceMock
             .Setup(service => service.GetRain(It.IsAny<string>()))
             .ReturnsAsync((string id) => new DmiMetObsData
             {
@@ -101,7 +101,7 @@ public class MetObsApplicationServiceTests
                 NumberReturned = id == "station-1" ? 1 : 2
             });
         var timeSpanCalculatorMock = new Mock<ITimeSpanCalculator>();
-        timeSpanCalculatorMock
+        _ = timeSpanCalculatorMock
             .Setup(calculator => calculator.AtTheTopOfTheHour(3))
             .Returns(TimeSpan.FromHours(3));
         var service = new MetObsApplicationService(metObsServiceMock.Object, timeSpanCalculatorMock.Object, cache);
@@ -125,11 +125,11 @@ public class MetObsApplicationServiceTests
     public async Task GetRain_WhenCacheReturnsNull_ThrowsInvalidOperationException()
     {
         var cacheMock = new Mock<IFusionCache>();
-        cacheMock
+        _ = cacheMock
             .SetupGet(cache => cache.DefaultEntryOptions)
             .Returns(new FusionCacheEntryOptions());
-        cacheMock
-            .Setup(cache => cache.GetOrSetAsync<RainDTO>(
+        _ = cacheMock
+            .Setup(cache => cache.GetOrSetAsync(
                 It.IsAny<string>(),
                 It.IsAny<Func<FusionCacheFactoryExecutionContext<RainDTO>, CancellationToken, Task<RainDTO>>>(),
                 It.IsAny<MaybeValue<RainDTO>>(),
@@ -139,7 +139,7 @@ public class MetObsApplicationServiceTests
             .ReturnsAsync((RainDTO)null!);
 
         var timeSpanCalculatorMock = new Mock<ITimeSpanCalculator>();
-        timeSpanCalculatorMock
+        _ = timeSpanCalculatorMock
             .Setup(calculator => calculator.AtTheTopOfTheHour(3))
             .Returns(TimeSpan.FromHours(3));
         var service = new MetObsApplicationService(

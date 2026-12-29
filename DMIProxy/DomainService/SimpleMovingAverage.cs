@@ -10,7 +10,10 @@ public class SimpleMovingAverage
 
     public SimpleMovingAverage(int k)
     {
-        if (k <= 0) throw new ArgumentOutOfRangeException(nameof(k), "Must be greater than 0");
+        if (k <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(k), "Must be greater than 0");
+        }
 
         _k = k;
         _values = new double[k];

@@ -11,11 +11,8 @@ public class ClimateDataHealthCheck(IFusionCache cache) : IHealthCheck
         cancellationToken.ThrowIfCancellationRequested();
 
         var cachedValue = await cache.TryGetAsync<HomeAssistantDTO>("HeatingDegreeDays", token: cancellationToken);
-        if (!cachedValue.HasValue)
-        {
-            return await Task.FromResult(HealthCheckResult.Degraded("No Climate Data: HeatingDegreeDays", null, null));
-        }
-
-        return await Task.FromResult(HealthCheckResult.Healthy("All good", null));
+        return !cachedValue.HasValue
+            ? await Task.FromResult(HealthCheckResult.Degraded("No Climate Data: HeatingDegreeDays", null, null))
+            : await Task.FromResult(HealthCheckResult.Healthy("All good", null));
     }
 }

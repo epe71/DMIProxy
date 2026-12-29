@@ -37,21 +37,12 @@ public class MetObsHealthCheck(IFusionCache cache, IDateTimeProvider dateTimePro
                 { "Station id", stationId }
             };
 
-        if (cachedValue.TimeStamp < dateTimeProvider.UtcNow.AddDays(-1))
-        {
-            return await Task.FromResult(HealthCheckResult.Unhealthy("MetObs data is to old", null, data));
-        }
-
-        if (cachedValue.TimeStamp < dateTimeProvider.UtcNow.AddHours(-3))
-        {
-            return await Task.FromResult(HealthCheckResult.Degraded("MetObs data delayed", null, data));
-        }
-
-        if (cachedValue.NumberReturned < 27 * 24)
-        {
-            return await Task.FromResult(HealthCheckResult.Unhealthy("To few MetObs data points", null, data));
-        }
-
-        return await Task.FromResult(HealthCheckResult.Healthy("All good", data));
+        return cachedValue.TimeStamp < dateTimeProvider.UtcNow.AddDays(-1)
+            ? await Task.FromResult(HealthCheckResult.Unhealthy("MetObs data is to old", null, data))
+            : cachedValue.TimeStamp < dateTimeProvider.UtcNow.AddHours(-3)
+            ? await Task.FromResult(HealthCheckResult.Degraded("MetObs data delayed", null, data))
+            : cachedValue.NumberReturned < 27 * 24
+            ? await Task.FromResult(HealthCheckResult.Unhealthy("To few MetObs data points", null, data))
+            : await Task.FromResult(HealthCheckResult.Healthy("All good", data));
     }
 }

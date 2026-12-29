@@ -24,7 +24,9 @@ public sealed class EdrStatusHistory(IFusionCache cache) : IDisposable
                 : [];
 
             if (history.Count >= Capacity)
+            {
                 history.RemoveRange(0, history.Count - Capacity + 1);
+            }
 
             history.Add(statusCode);
 
@@ -36,9 +38,12 @@ public sealed class EdrStatusHistory(IFusionCache cache) : IDisposable
         }
         finally
         {
-            _writeLock.Release();
+            _ = _writeLock.Release();
         }
     }
 
-    public void Dispose() => _writeLock.Dispose();
+    public void Dispose()
+    {
+        _writeLock.Dispose();
+    }
 }

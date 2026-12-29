@@ -14,7 +14,7 @@ public class TimeSpanCalculator(IDateTimeProvider dateTimeProvider) : ITimeSpanC
     {
         var now = dateTimeProvider.Now;
         var minutesToTopOfTheHour = 5 + 60 - now.Minute;
-        int minutesToExpire = ((hours - 1) * 60) + minutesToTopOfTheHour;
+        var minutesToExpire = ((hours - 1) * 60) + minutesToTopOfTheHour;
         return TimeSpan.FromMinutes(minutesToExpire);
     }
 

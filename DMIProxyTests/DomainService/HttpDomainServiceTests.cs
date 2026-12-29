@@ -2,7 +2,6 @@ using DMIProxy.BusinessEntity;
 using DMIProxy.DomainService;
 using Microsoft.Extensions.Logging;
 using Moq;
-using System.Collections.ObjectModel;
 using System.Net;
 using System.Text;
 
@@ -18,7 +17,7 @@ public class HttpDomainServiceTests
     {
         using var factory = CreateFactory("DmiClient", _ => new HttpResponseMessage(HttpStatusCode.OK)
         {
-            Content = Json("""{"type":"FeatureCollection","features":[],"numberReturned":0,"timeStamp":"2025-01-01T00:00:00Z","links":[]}""")
+            Content = Json(/*lang=json,strict*/ """{"type":"FeatureCollection","features":[],"numberReturned":0,"timeStamp":"2025-01-01T00:00:00Z","links":[]}""")
         });
         var service = CreateClimateDataService(factory);
 
@@ -48,7 +47,7 @@ public class HttpDomainServiceTests
     {
         using var factory = CreateFactory("DmiClient", _ => new HttpResponseMessage(HttpStatusCode.OK)
         {
-            Content = Json("""{"Type":"FeatureCollection","Features":[],"NumberReturned":3,"TimeStamp":"2025-01-01T00:00:00Z","Links":[]}""")
+            Content = Json(/*lang=json,strict*/ """{"Type":"FeatureCollection","Features":[],"NumberReturned":3,"TimeStamp":"2025-01-01T00:00:00Z","Links":[]}""")
         });
         var service = CreateClimateDataService(factory);
 
@@ -71,18 +70,15 @@ public class HttpDomainServiceTests
     }
 
     [TestMethod]
-    public void ClimateDataService_NullHttpClientFactory_ThrowsArgumentNullException()
-    {
-        Assert.ThrowsExactly<ArgumentNullException>(() =>
-            new ClimateDataService(null!, Mock.Of<ILogger<MetObsService>>()));
-    }
+    public void ClimateDataService_NullHttpClientFactory_ThrowsArgumentNullException() => Assert.ThrowsExactly<ArgumentNullException>(() =>
+                                                                                                   new ClimateDataService(null!, Mock.Of<ILogger<MetObsService>>()));
 
     [TestMethod]
     public void ClimateDataService_NullLogger_ThrowsArgumentNullException()
     {
         using var factory = CreateFactory("DmiClient", _ => new HttpResponseMessage(HttpStatusCode.OK));
 
-        Assert.ThrowsExactly<ArgumentNullException>(() => new ClimateDataService(factory, null!));
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() => new ClimateDataService(factory, null!));
     }
 
     [TestMethod]
@@ -90,16 +86,16 @@ public class HttpDomainServiceTests
     {
         using var factory = CreateFactory("DmiClient", _ => new HttpResponseMessage(HttpStatusCode.OK)
         {
-            Content = Json("""{"type":"FeatureCollection","features":[],"numberReturned":0,"timeStamp":"2025-01-01T00:00:00Z","links":[]}""")
+            Content = Json(/*lang=json,strict*/ """{"type":"FeatureCollection","features":[],"numberReturned":0,"timeStamp":"2025-01-01T00:00:00Z","links":[]}""")
         });
         var service = CreateMetObsService(factory);
 
         var result = await service.GetRain("station 1&2");
 
         Assert.IsEmpty(result.Features);
-        StringAssert.Contains(factory.LastRequestUri!.Query, "stationId=station%201%262", StringComparison.Ordinal);
-        StringAssert.Contains(factory.LastRequestUri.Query, "period=latest-month", StringComparison.Ordinal);
-        StringAssert.Contains(factory.LastRequestUri.Query, "parameterId=precip_past1h", StringComparison.Ordinal);
+        Assert.Contains("stationId=station%201%262", factory.LastRequestUri!.Query, StringComparison.Ordinal);
+        Assert.Contains("period=latest-month", factory.LastRequestUri.Query, StringComparison.Ordinal);
+        Assert.Contains("parameterId=precip_past1h", factory.LastRequestUri.Query, StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -111,7 +107,7 @@ public class HttpDomainServiceTests
         });
         var service = CreateMetObsService(factory);
 
-        await Assert.ThrowsExactlyAsync<InvalidDataException>(() => service.GetRain("station-1"));
+        _ = await Assert.ThrowsExactlyAsync<InvalidDataException>(() => service.GetRain("station-1"));
     }
 
     [TestMethod]
@@ -119,7 +115,7 @@ public class HttpDomainServiceTests
     {
         using var factory = CreateFactory("DmiClient", _ => new HttpResponseMessage(HttpStatusCode.OK)
         {
-            Content = Json("""{"Type":"FeatureCollection","Features":[],"NumberReturned":3,"TimeStamp":"2025-01-01T00:00:00Z","Links":[]}""")
+            Content = Json(/*lang=json,strict*/ """{"Type":"FeatureCollection","Features":[],"NumberReturned":3,"TimeStamp":"2025-01-01T00:00:00Z","Links":[]}""")
         });
         var service = CreateMetObsService(factory);
 
@@ -141,17 +137,14 @@ public class HttpDomainServiceTests
     }
 
     [TestMethod]
-    public void MetObsService_NullHttpClientFactory_ThrowsArgumentNullException()
-    {
-        Assert.ThrowsExactly<ArgumentNullException>(() => new MetObsService(null!, Mock.Of<ILogger<MetObsService>>()));
-    }
+    public void MetObsService_NullHttpClientFactory_ThrowsArgumentNullException() => Assert.ThrowsExactly<ArgumentNullException>(() => new MetObsService(null!, Mock.Of<ILogger<MetObsService>>()));
 
     [TestMethod]
     public void MetObsService_NullLogger_ThrowsArgumentNullException()
     {
         using var factory = CreateFactory("DmiClient", _ => new HttpResponseMessage(HttpStatusCode.OK));
 
-        Assert.ThrowsExactly<ArgumentNullException>(() => new MetObsService(factory, null!));
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() => new MetObsService(factory, null!));
     }
 
     [TestMethod]
@@ -173,23 +166,23 @@ public class HttpDomainServiceTests
             ("unknown-parameter", [4.25], [4.25])
         };
 
-        foreach (var testCase in cases)
+        foreach (var (Parameter, Values, Expected) in cases)
         {
             using var factory = CreateFactory("EdrClient", _ => new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = Json(CreateForecastJson(testCase.Parameter, testCase.Values))
+                Content = Json(CreateForecastJson(Parameter, Values))
             });
             var service = CreateEdrService(factory);
 
-            var result = await service.GetEdrForecast(new Collection<string> { testCase.Parameter });
+            var result = await service.GetEdrForecast([Parameter]);
 
             Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
-            Assert.AreEqual(testCase.Parameter, result.Forecasts[0].Name);
-            Assert.AreEqual(testCase.Parameter, result.Forecasts[0].Description);
-            Assert.HasCount(testCase.Expected.Length, result.Forecasts[0].Data);
-            for (var index = 0; index < testCase.Expected.Length; index++)
+            Assert.AreEqual(Parameter, result.Forecasts[0].Name);
+            Assert.AreEqual(Parameter, result.Forecasts[0].Description);
+            Assert.HasCount(Expected.Length, result.Forecasts[0].Data);
+            for (var index = 0; index < Expected.Length; index++)
             {
-                Assert.AreEqual(testCase.Expected[index], result.Forecasts[0].Data[index].Value, 0.0001);
+                Assert.AreEqual(Expected[index], result.Forecasts[0].Data[index].Value, 0.0001);
             }
         }
     }
@@ -206,7 +199,7 @@ public class HttpDomainServiceTests
         var service = CreateEdrService(factory);
 
         var exception = await Assert.ThrowsExactlyAsync<DmiUpstreamRateLimitException>(() =>
-            service.GetEdrForecast(new Collection<string> { "temperature-2m" }));
+            service.GetEdrForecast(["temperature-2m"]));
 
         Assert.AreEqual(TimeSpan.FromSeconds(15), exception.RetryAfter);
     }
@@ -217,7 +210,7 @@ public class HttpDomainServiceTests
         var now = new DateTime(2026, 12, 20, 12, 0, 0, DateTimeKind.Local);
         using var factory = CreateFactory("LongTimeOutClient", _ => new HttpResponseMessage(HttpStatusCode.OK)
         {
-            Content = Json("""{"regionalForecast":{"valid":"today","headline":"Clear","weatherForecast":"Sunny"}}""")
+            Content = Json(/*lang=json,strict*/ """{"regionalForecast":{"valid":"today","headline":"Clear","weatherForecast":"Sunny"}}""")
         });
         var service = CreateWebScrapeService(factory, now);
 
@@ -227,7 +220,7 @@ public class HttpDomainServiceTests
         Assert.AreEqual("Clear", result.Headline);
         Assert.AreEqual("Sunny", result.Forecast);
         Assert.AreEqual(now, result.TimeStamp);
-        StringAssert.EndsWith(factory.LastRequestUri!.AbsolutePath, "/station-1", StringComparison.Ordinal);
+        Assert.EndsWith("/station-1", factory.LastRequestUri!.AbsolutePath, StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -252,7 +245,7 @@ public class HttpDomainServiceTests
     {
         using var factory = CreateFactory("LongTimeOutClient", _ => new HttpResponseMessage(HttpStatusCode.OK)
         {
-            Content = Json("""{"regionalForecast":{"valid":null,"headline":null,"weatherForecast":null}}""")
+            Content = Json(/*lang=json,strict*/ """{"regionalForecast":{"valid":null,"headline":null,"weatherForecast":null}}""")
         });
         var service = CreateWebScrapeService(factory, DateTime.Now);
 
@@ -263,32 +256,20 @@ public class HttpDomainServiceTests
         Assert.AreEqual(string.Empty, result.Forecast);
     }
 
-    private static ClimateDataService CreateClimateDataService(IHttpClientFactory factory)
-    {
-        return new ClimateDataService(factory, Mock.Of<ILogger<MetObsService>>());
-    }
+    private static ClimateDataService CreateClimateDataService(IHttpClientFactory factory) => new(factory, Mock.Of<ILogger<MetObsService>>());
 
-    private static MetObsService CreateMetObsService(IHttpClientFactory factory)
-    {
-        return new MetObsService(factory, Mock.Of<ILogger<MetObsService>>());
-    }
+    private static MetObsService CreateMetObsService(IHttpClientFactory factory) => new(factory, Mock.Of<ILogger<MetObsService>>());
 
-    private static EdrService CreateEdrService(IHttpClientFactory factory)
-    {
-        return new EdrService(factory);
-    }
+    private static EdrService CreateEdrService(IHttpClientFactory factory) => new(factory);
 
     private static WebScrapeService CreateWebScrapeService(IHttpClientFactory factory, DateTime now)
     {
         var dateTimeProvider = new Mock<IDateTimeProvider>();
-        dateTimeProvider.SetupGet(provider => provider.Now).Returns(now);
+        _ = dateTimeProvider.SetupGet(provider => provider.Now).Returns(now);
         return new WebScrapeService(factory, Mock.Of<ILogger<MetObsService>>(), dateTimeProvider.Object);
     }
 
-    private static StubHttpClientFactory CreateFactory(string clientName, Func<HttpRequestMessage, HttpResponseMessage> responseFactory)
-    {
-        return new StubHttpClientFactory(clientName, responseFactory);
-    }
+    private static StubHttpClientFactory CreateFactory(string clientName, Func<HttpRequestMessage, HttpResponseMessage> responseFactory) => new(clientName, responseFactory);
 
     private static StringContent Json(string json) => new(json, Encoding.UTF8, "application/json");
 

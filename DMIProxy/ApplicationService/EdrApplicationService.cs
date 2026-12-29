@@ -23,22 +23,28 @@ public class EdrApplicationService(
 
     public async Task<HomeAssistantDTO> GetEdrForecast(string forecastParameter)
     {
-        var rainDto = await cache.GetOrSetAsync<HomeAssistantDTO>(
-            $"EDR-{forecastParameter}",
-            async (_, _) => await GetEdrForecast_NoCache(forecastParameter),
-            new HomeAssistantDTO() { Name = forecastParameter, Description = "No data ready right now" },
+        var forecastParameters = BatchForecastParameters(forecastParameter);
+        var fallback = new HomeAssistantDTO { Name = forecastParameter, Description = "No data ready right now" };
+        var forecastDtos = await cache.GetOrSetAsync<Collection<HomeAssistantDTO>>(
+            GetBatchCacheKey(forecastParameters),
+            async (_, _) => await GetEdrForecast_NoCache(forecastParameters, forecastParameter),
+            new Collection<HomeAssistantDTO>(),
             CacheOptions
         );
 
-        return rainDto;
+        return forecastDtos.FirstOrDefault(dto => dto.Name == forecastParameter)
+            ?? (forecastDtos.Count == 0
+                ? fallback
+                : throw new InvalidOperationException("Forecast data not saved in cache after update"));
     }
 
-    private async Task<HomeAssistantDTO> GetEdrForecast_NoCache(string forecastParameter)
+    private async Task<Collection<HomeAssistantDTO>> GetEdrForecast_NoCache(
+        Collection<string> forecastParameters,
+        string requestedParameter)
     {
         Collection<HomeAssistantDTO>? forecastDtos;
         try
         {
-            var forecastParameters = BatchForecastParameters(forecastParameter);
             var result = await edrService.GetEdrForecast(forecastParameters);
             await statusHistory.AddAsync((int)result.StatusCode);
             forecastDtos = result.Forecasts;
@@ -50,30 +56,29 @@ public class EdrApplicationService(
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, "An error occurred while retrieving EDR forecast data for parameter: {Parameter}", forecastParameter);
+            logger.LogError(exception, "An error occurred while retrieving EDR forecast data for parameter: {Parameter}", requestedParameter);
             await statusHistory.AddAsync(0);
             throw;
         }
 
         if (forecastDtos == null || forecastDtos.Count == 0)
         {
-            string errorMsg = $"Failed to retrieve forecast data: {forecastParameter}";
+            var errorMsg = $"Failed to retrieve forecast data: {requestedParameter}";
             throw new InvalidOperationException(errorMsg);
         }
 
-        HomeAssistantDTO? returnDto = null;
         foreach (var dto in forecastDtos)
         {
             await cache.SetAsync($"EDR-{dto.Name}", dto, CacheOptions);
-
-            if (dto.Name == forecastParameter)
-            {
-                returnDto = dto;
-            }
             logger.LogInformation("Forecast data for {Parameter}: {Description}", dto.Name, dto.Description);
         }
 
-        return returnDto ?? throw new InvalidOperationException("Forecast data not saved in cache after update");
+        return forecastDtos;
+    }
+
+    private static string GetBatchCacheKey(Collection<string> forecastParameters)
+    {
+        return $"EDR-Batch-{string.Join(",", forecastParameters)}";
     }
 
     private static Collection<string> BatchForecastParameters(string forecastParameter)
@@ -81,17 +86,9 @@ public class EdrApplicationService(
         Collection<string> tempWindPressure = ["temperature-2m", "relative-humidity-2m", "wind-speed", "gust-wind-speed-10m", "wind-dir", "pressure-sealevel"];
         Collection<string> cloud = ["fraction-of-cloud-cover", "cloud-transmittance", "global-radiation-flux", "total-precipitation", "visibility"];
 
-        if (tempWindPressure.Contains(forecastParameter))
-        {
-            return tempWindPressure;
-        }
-
-        if (cloud.Contains(forecastParameter))
-        {
-            return cloud;
-        }
-
-        return new Collection<string> { forecastParameter };
+        return tempWindPressure.Contains(forecastParameter)
+            ? tempWindPressure
+            : cloud.Contains(forecastParameter) ? cloud : [forecastParameter];
     }
 
     private static FusionCacheEntryOptions CreateCacheOptions()

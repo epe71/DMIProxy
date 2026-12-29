@@ -204,7 +204,7 @@ public class DmiMetObsDataTests
     public void Rain1h_MatchingFeatureThisHour_ReturnsValue()
     {
         // Arrange
-        double expected = 12.34;
+        var expected = 12.34;
         var feature = new Feature
         {
             Properties = new Properties
@@ -510,7 +510,7 @@ public class DmiMetObsDataTests
         foreach (var (featuresCount, numberReturned) in testCases)
         {
             var features = new Collection<Feature>();
-            for (int i = 0; i < featuresCount; i++)
+            for (var i = 0; i < featuresCount; i++)
             {
                 // Create a feature with a unique ID for each iteration
                 var feature = new Feature
@@ -566,7 +566,7 @@ public class DmiMetObsDataTests
         foreach (var (featuresCount, numberReturned) in testCases)
         {
             var features = new Collection<Feature>();
-            for (int i = 0; i < featuresCount; i++)
+            for (var i = 0; i < featuresCount; i++)
             {
                 // Create a feature with a unique ID for each iteration
                 var feature = new Feature

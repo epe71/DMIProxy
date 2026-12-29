@@ -24,7 +24,7 @@ public class EdrApplicationServiceTests
         using var history = new EdrStatusHistory(statusCache);
 
         var edrService = new Mock<IEdrService>();
-        edrService
+        _ = edrService
             .Setup(service => service.GetEdrForecast(It.IsAny<Collection<string>>()))
             .ReturnsAsync(new EdrForecastResult(HttpStatusCode.OK,
                 [new HomeAssistantDTO { Name = "cloud-transmittance", Description = "Cloud", Data = [] }]));
@@ -37,6 +37,38 @@ public class EdrApplicationServiceTests
     }
 
     [TestMethod]
+    public async Task GetEdrForecast_ParametersInSameBatchShareCachedUpstreamCall()
+    {
+        using var cache = new FusionCache(new FusionCacheOptions());
+        using var history = new EdrStatusHistory(cache);
+        var upstreamStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var upstreamResult = new TaskCompletionSource<EdrForecastResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var edrService = new Mock<IEdrService>();
+        _ = edrService
+            .Setup(upstream => upstream.GetEdrForecast(It.IsAny<Collection<string>>()))
+            .Returns(() =>
+            {
+                _ = upstreamStarted.TrySetResult();
+                return upstreamResult.Task;
+            });
+        var service = CreateService(edrService.Object, cache, history);
+
+        var windSpeedTask = service.GetEdrForecast("wind-speed");
+        await upstreamStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.CancellationToken);
+        var windDirectionTask = service.GetEdrForecast("wind-dir");
+        upstreamResult.SetResult(new EdrForecastResult(HttpStatusCode.OK,
+            [
+                new HomeAssistantDTO { Name = "wind-speed", Description = "Wind speed", Data = [] },
+                new HomeAssistantDTO { Name = "wind-dir", Description = "Wind direction", Data = [] }
+            ]));
+        var results = await Task.WhenAll(windSpeedTask, windDirectionTask);
+
+        Assert.AreEqual("wind-speed", results[0].Name);
+        Assert.AreEqual("wind-dir", results[1].Name);
+        edrService.Verify(upstream => upstream.GetEdrForecast(It.IsAny<Collection<string>>()), Times.Once);
+    }
+
+    [TestMethod]
     public async Task GetEdrForecast_UnknownParameterRequestsOnlyThatParameter()
     {
         using var forecastCache = new NullFusionCache(new FusionCacheOptions());
@@ -44,13 +76,13 @@ public class EdrApplicationServiceTests
         using var history = new EdrStatusHistory(statusCache);
         var expectedParameters = new Collection<string> { "custom-parameter" };
         var edrService = new Mock<IEdrService>();
-        edrService
+        _ = edrService
             .Setup(upstream => upstream.GetEdrForecast(It.IsAny<Collection<string>>()))
             .ReturnsAsync(new EdrForecastResult(HttpStatusCode.OK,
                 [new HomeAssistantDTO { Name = "custom-parameter", Description = "Custom", Data = [] }]));
         var service = CreateService(edrService.Object, forecastCache, history);
 
-        await service.GetEdrForecast("custom-parameter");
+        _ = await service.GetEdrForecast("custom-parameter");
 
         edrService.Verify(upstream => upstream.GetEdrForecast(It.Is<Collection<string>>(
             parameters => parameters.SequenceEqual(expectedParameters))), Times.Once);
@@ -63,7 +95,7 @@ public class EdrApplicationServiceTests
         using var statusCache = new FusionCache(new FusionCacheOptions());
         using var history = new EdrStatusHistory(statusCache);
         var edrService = new Mock<IEdrService>();
-        edrService
+        _ = edrService
             .Setup(upstream => upstream.GetEdrForecast(It.IsAny<Collection<string>>()))
             .ReturnsAsync(new EdrForecastResult(HttpStatusCode.OK, []));
         var service = CreateService(edrService.Object, forecastCache, history);
@@ -82,7 +114,7 @@ public class EdrApplicationServiceTests
         using var statusCache = new FusionCache(new FusionCacheOptions());
         using var history = new EdrStatusHistory(statusCache);
         var edrService = new Mock<IEdrService>();
-        edrService
+        _ = edrService
             .Setup(upstream => upstream.GetEdrForecast(It.IsAny<Collection<string>>()))
             .ReturnsAsync(new EdrForecastResult(HttpStatusCode.OK, null!));
         var service = CreateService(edrService.Object, forecastCache, history);
@@ -99,7 +131,7 @@ public class EdrApplicationServiceTests
         using var statusCache = new FusionCache(new FusionCacheOptions());
         using var history = new EdrStatusHistory(statusCache);
         var edrService = new Mock<IEdrService>();
-        edrService
+        _ = edrService
             .Setup(upstream => upstream.GetEdrForecast(It.IsAny<Collection<string>>()))
             .ReturnsAsync(new EdrForecastResult(HttpStatusCode.OK,
                 [new HomeAssistantDTO { Name = "relative-humidity-2m", Description = "Humidity", Data = [] }]));
@@ -117,13 +149,13 @@ public class EdrApplicationServiceTests
         using var statusCache = new FusionCache(new FusionCacheOptions());
         using var history = new EdrStatusHistory(statusCache);
         var edrService = new Mock<IEdrService>();
-        edrService
+        _ = edrService
             .Setup(upstream => upstream.GetEdrForecast(It.IsAny<Collection<string>>()))
             .ThrowsAsync(new InvalidOperationException("unexpected failure"));
         var logger = new Mock<ILogger<EdrApplicationService>>();
         var service = new EdrApplicationService(edrService.Object, forecastCache, history, logger.Object);
 
-        await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => service.GetEdrForecast("wind-speed"));
+        _ = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => service.GetEdrForecast("wind-speed"));
 
         var statuses = await statusCache.TryGetAsync<List<int>>(EdrStatusHistory.CacheKey, token: TestContext.CancellationToken);
         Assert.AreSequenceEqual([0], statuses.Value);
@@ -141,7 +173,7 @@ public class EdrApplicationServiceTests
         using var cache = new FusionCache(new FusionCacheOptions());
         using var history = new EdrStatusHistory(cache);
         var edrService = new Mock<IEdrService>();
-        edrService
+        _ = edrService
             .Setup(upstream => upstream.GetEdrForecast(It.IsAny<Collection<string>>()))
             .ThrowsAsync(new HttpRequestException("upstream offline"));
         var service = CreateService(edrService.Object, cache, history);
@@ -158,15 +190,15 @@ public class EdrApplicationServiceTests
         using var cache = new FusionCache(new FusionCacheOptions());
         using var history = new EdrStatusHistory(cache);
         var edrService = new Mock<IEdrService>();
-        edrService
+        _ = edrService
             .Setup(upstream => upstream.GetEdrForecast(It.IsAny<Collection<string>>()))
             .ReturnsAsync((Collection<string> parameters) => new EdrForecastResult(HttpStatusCode.OK,
-                new Collection<HomeAssistantDTO>(parameters.Select(parameter => new HomeAssistantDTO
+                [with([.. parameters.Select(parameter => new HomeAssistantDTO
                 {
                     Name = parameter,
                     Description = parameter,
                     Data = []
-                }).ToList())));
+                })])]));
         var service = CreateService(edrService.Object, cache, history);
 
         var first = await service.GetEdrForecast("wind-speed");
@@ -177,8 +209,5 @@ public class EdrApplicationServiceTests
         edrService.Verify(upstream => upstream.GetEdrForecast(It.IsAny<Collection<string>>()), Times.Exactly(2));
     }
 
-    private static EdrApplicationService CreateService(IEdrService edrService, IFusionCache cache, EdrStatusHistory history)
-    {
-        return new EdrApplicationService(edrService, cache, history, NullLogger<EdrApplicationService>.Instance);
-    }
+    private static EdrApplicationService CreateService(IEdrService edrService, IFusionCache cache, EdrStatusHistory history) => new(edrService, cache, history, NullLogger<EdrApplicationService>.Instance);
 }

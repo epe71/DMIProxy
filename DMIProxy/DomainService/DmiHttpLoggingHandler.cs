@@ -19,7 +19,9 @@ public sealed class DmiHttpLoggingHandler(ILogger<DmiHttpLoggingHandler> logger)
         ArgumentNullException.ThrowIfNull(request);
 
         if (!IsDmiRequest(request.RequestUri))
+        {
             return await base.SendAsync(request, cancellationToken);
+        }
 
         var startedAt = Stopwatch.GetTimestamp();
         var requestId = Guid.NewGuid().ToString("N");
@@ -37,7 +39,7 @@ public sealed class DmiHttpLoggingHandler(ILogger<DmiHttpLoggingHandler> logger)
             var response = await base.SendAsync(request, cancellationToken);
             var elapsedMs = Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds;
             var retryAfterHeader = response.Headers.RetryAfter;
-            double? retryAfterMs = retryAfterHeader?.Delta?.TotalMilliseconds;
+            var retryAfterMs = retryAfterHeader?.Delta?.TotalMilliseconds;
             if (retryAfterMs is null && retryAfterHeader?.Date is DateTimeOffset retryDate)
             {
                 retryAfterMs = Math.Max(0, (retryDate - DateTimeOffset.UtcNow).TotalMilliseconds);
@@ -108,9 +110,11 @@ public sealed class DmiHttpLoggingHandler(ILogger<DmiHttpLoggingHandler> logger)
         }
     }
 
-    private static bool IsDmiRequest(Uri? requestUri) =>
-        requestUri is not null && requestUri.IsAbsoluteUri &&
+    private static bool IsDmiRequest(Uri? requestUri)
+    {
+        return requestUri is not null && requestUri.IsAbsoluteUri &&
         string.Equals(requestUri.Host, DmiHost, StringComparison.OrdinalIgnoreCase);
+    }
 
     private static string GetApiType(Uri requestUri)
     {

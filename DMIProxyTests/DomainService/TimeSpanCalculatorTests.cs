@@ -77,7 +77,7 @@ public class TimeSpanCalculatorTests
         var dateTimeProvider = new MockDateTimeProviderBuilder().Build();
         var calculator = new TimeSpanCalculator(dateTimeProvider);
 
-        Assert.ThrowsExactly<ArgumentNullException>(() => calculator.FixTime(null!));
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() => calculator.FixTime(null!));
     }
 
     [TestMethod]
@@ -86,6 +86,6 @@ public class TimeSpanCalculatorTests
         var dateTimeProvider = new MockDateTimeProviderBuilder().Build();
         var calculator = new TimeSpanCalculator(dateTimeProvider);
 
-        Assert.ThrowsExactly<InvalidOperationException>(() => calculator.FixTime([]));
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() => calculator.FixTime([]));
     }
 }

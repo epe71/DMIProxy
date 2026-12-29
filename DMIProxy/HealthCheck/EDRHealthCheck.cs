@@ -21,7 +21,7 @@ public class EDRHealthCheck(IFusionCache cache) : IHealthCheck
         if (history is { Count: > 0 })
         {
             var lastStatus = history[^1];
-            if (lastStatus != 200 && lastStatus != 429)
+            if (lastStatus is not 200 and not 429)
             {
                 return await Task.FromResult(HealthCheckResult.Unhealthy("EDR returned a failing status", null, data));
             }

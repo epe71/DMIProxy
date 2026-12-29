@@ -100,6 +100,13 @@ dotnet_remove_unnecessary_suppression_exclusions = none
 dotnet_style_allow_multiple_blank_lines_experimental = true
 dotnet_style_allow_statement_immediately_after_block_experimental = true
 
+# Ingen warnings
+dotnet_analyzer_diagnostic.severity = warning
+
+# Kodekvalitet
+dotnet_analyzer_diagnostic.severity = warning
+
+
 #### C# Coding Conventions ####
 
 # var preferences
@@ -165,9 +172,6 @@ csharp_style_prefer_utf8_string_literals = true
 csharp_style_throw_expression = true
 csharp_style_unused_value_assignment_preference = discard_variable
 csharp_style_unused_value_expression_statement_preference = discard_variable
-
-# 'using' directive preferences
-csharp_using_directive_placement = outside_namespace
 
 # New line preferences
 csharp_style_allow_blank_line_after_colon_in_constructor_initializer_experimental = true
@@ -716,6 +720,9 @@ dotnet_diagnostic.CA5399.severity = warning
 
 # CA5400 - Ensure HttpClient certificate revocation list check is not disabled
 dotnet_diagnostic.CA5400.severity = warning
+
+# Undgå async void
+dotnet_diagnostic.ASYNC0001.severity = error
 
 
 #### Test File Rules ####

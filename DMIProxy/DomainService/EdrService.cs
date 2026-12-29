@@ -73,12 +73,11 @@ public class EdrService : IEdrService
         var time = jsonElement.GetProperty("domain").GetProperty("axes").GetProperty("t").GetProperty("values").EnumerateArray().Select(x => x.GetDateTime()).ToArray();
         var description = jsonElement.GetProperty("parameters").GetProperty(forecastParameter).GetProperty("description").GetProperty("en").GetString();
         var values = new Collection<double>(
-            jsonElement.GetProperty("ranges")
+            [.. jsonElement.GetProperty("ranges")
                 .GetProperty(forecastParameter)
                 .GetProperty("values")
                 .EnumerateArray()
-                .Select(x => x.GetDouble())
-                .ToArray()
+                .Select(x => x.GetDouble())]
         );
 
         var adjustedValues = AdjustData(forecastParameter, values);
@@ -116,7 +115,7 @@ public class EdrService : IEdrService
     private static Collection<PointDTO> DataToPointDTOList(DateTime[] time, Collection<double> cloudTransmit)
     {
         var transmittance = new Collection<PointDTO>();
-        for (int i = 0; i < time.Length; i++)
+        for (var i = 0; i < time.Length; i++)
         {
             var point = new PointDTO()
             {

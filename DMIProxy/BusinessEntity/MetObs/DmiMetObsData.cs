@@ -23,31 +23,23 @@ public class DmiMetObsData
     public double Rain1h()
     {
         var thisHour = Features.FirstOrDefault(f => f.ThisHour());
-        if (thisHour == null)
-        {
-            return 0.0;
-        }
-        return thisHour.Rain1h();
+        return thisHour == null ? 0.0 : thisHour.Rain1h();
     }
 
     public double RainToday()
     {
-        var rainToday = Features.Where(f => f.ThisDay()).Select(f => f.Rain1h()).Sum();
+        var rainToday = Features.Where(f => f.ThisDay()).Sum(f => f.Rain1h());
         return rainToday;
     }
 
     public double RainThisMonth()
     {
-        var rainThisMonth = Features.Where(f => f.ThisMonth()).Select(f => f.Rain1h()).Sum();
+        var rainThisMonth = Features.Where(f => f.ThisMonth()).Sum(f => f.Rain1h());
         return Math.Round(rainThisMonth, 2);
     }
 
     public bool AllRecived()
     {
-        if (Features.Count == NumberReturned)
-        {
-            return true;
-        }
-        return false;
+        return Features.Count == NumberReturned;
     }
 }
