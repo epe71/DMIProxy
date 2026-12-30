@@ -34,6 +34,10 @@
     <PackageReference Include="Serilog.Sinks.Seq" Version="9.2.0" />
     <PackageReference Include="SerilogTracing" Version="2.5.1" />
     <PackageReference Include="SerilogTracing.Instrumentation.AspNetCore" Version="2.5.1" />
+    <PackageReference Include="SonarAnalyzer.CSharp" Version="10.38.0.16364">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
     <PackageReference Include="Swashbuckle.AspNetCore" Version="11.0.1" />
     <PackageReference Include="ZiggyCreatures.FusionCache" Version="2.11.0" />
   </ItemGroup>

@@ -106,7 +106,9 @@ public sealed class DmiHttpLoggingHandler(ILogger<DmiHttpLoggingHandler> logger)
                 requestId,
                 exception.GetType().Name,
                 InstanceId);
-            throw;
+            throw new HttpRequestException(
+                $"DMI HTTP request failed for {apiType} {request.Method.Method} {request.RequestUri}",
+                exception);
         }
     }
 

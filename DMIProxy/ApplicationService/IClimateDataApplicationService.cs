@@ -4,8 +4,8 @@ namespace DMIProxy.ApplicationService
 {
     public interface IClimateDataApplicationService
     {
-        Task<HomeAssistantDTO> GetHeatingDegreeDays();
-        Task<HomeAssistantDTO> GetAverageHeatingDegreeDays(int numberOfYears);
-        Task<HomeAssistantDTO> GetMeanTemperature(string stationId);
+        Task<HomeAssistantDto> GetHeatingDegreeDays();
+        Task<HomeAssistantDto> GetAverageHeatingDegreeDays(int numberOfYears);
+        Task<HomeAssistantDto> GetMeanTemperature(string stationId);
     }
 }

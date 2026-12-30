@@ -21,28 +21,32 @@ public class EdrApplicationService(
     private const int CacheDurationHours = 6;
     private readonly FusionCacheEntryOptions CacheOptions = CreateCacheOptions();
 
-    public async Task<HomeAssistantDTO> GetEdrForecast(string forecastParameter)
+    public async Task<HomeAssistantDto> GetEdrForecast(string forecastParameter)
     {
         var forecastParameters = BatchForecastParameters(forecastParameter);
-        var fallback = new HomeAssistantDTO { Name = forecastParameter, Description = "No data ready right now" };
-        var forecastDtos = await cache.GetOrSetAsync<Collection<HomeAssistantDTO>>(
+        var fallback = new HomeAssistantDto { Name = forecastParameter, Description = "No data ready right now" };
+        var forecastDtos = await cache.GetOrSetAsync<Collection<HomeAssistantDto>>(
             GetBatchCacheKey(forecastParameters),
             async (_, _) => await GetEdrForecast_NoCache(forecastParameters, forecastParameter),
-            new Collection<HomeAssistantDTO>(),
+            new Collection<HomeAssistantDto>(),
             CacheOptions
         );
 
-        return forecastDtos.FirstOrDefault(dto => dto.Name == forecastParameter)
-            ?? (forecastDtos.Count == 0
-                ? fallback
-                : throw new InvalidOperationException("Forecast data not saved in cache after update"));
+        var forecastDto = forecastDtos.FirstOrDefault(dto => dto.Name == forecastParameter);
+
+        return (forecastDto, forecastDtos.Count) switch
+        {
+            ({ } dto, _) => dto,
+            (_, 0) => fallback,
+            _ => throw new InvalidOperationException("Forecast data not saved in cache after update")
+        };
     }
 
-    private async Task<Collection<HomeAssistantDTO>> GetEdrForecast_NoCache(
+    private async Task<Collection<HomeAssistantDto>> GetEdrForecast_NoCache(
         Collection<string> forecastParameters,
         string requestedParameter)
     {
-        Collection<HomeAssistantDTO>? forecastDtos;
+        Collection<HomeAssistantDto>? forecastDtos;
         try
         {
             var result = await edrService.GetEdrForecast(forecastParameters);
@@ -52,13 +56,17 @@ public class EdrApplicationService(
         catch (HttpRequestException exception)
         {
             await statusHistory.AddAsync(exception.StatusCode is { } statusCode ? (int)statusCode : 0);
-            throw;
+            throw new InvalidOperationException(
+                $"The EDR forecast request failed for parameter '{requestedParameter}'.",
+                exception);
         }
         catch (Exception exception)
         {
             logger.LogError(exception, "An error occurred while retrieving EDR forecast data for parameter: {Parameter}", requestedParameter);
             await statusHistory.AddAsync(0);
-            throw;
+            throw new InvalidOperationException(
+                $"Failed to retrieve EDR forecast data for parameter '{requestedParameter}'.",
+                exception);
         }
 
         if (forecastDtos == null || forecastDtos.Count == 0)
@@ -86,9 +94,12 @@ public class EdrApplicationService(
         Collection<string> tempWindPressure = ["temperature-2m", "relative-humidity-2m", "wind-speed", "gust-wind-speed-10m", "wind-dir", "pressure-sealevel"];
         Collection<string> cloud = ["fraction-of-cloud-cover", "cloud-transmittance", "global-radiation-flux", "total-precipitation", "visibility"];
 
-        return tempWindPressure.Contains(forecastParameter)
-            ? tempWindPressure
-            : cloud.Contains(forecastParameter) ? cloud : [forecastParameter];
+        return forecastParameter switch
+        {
+            var parameter when tempWindPressure.Contains(parameter) => tempWindPressure,
+            var parameter when cloud.Contains(parameter) => cloud,
+            _ => [forecastParameter]
+        };
     }
 
     private static FusionCacheEntryOptions CreateCacheOptions()

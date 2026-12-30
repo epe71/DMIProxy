@@ -12,8 +12,8 @@ namespace DMIProxy.DomainService;
 /// </summary>
 public class ClimateDataService : IClimateDataService
 {
-    private readonly string baseUrl = "https://opendataapi.dmi.dk/v2/climateData/collections/countryValue/items";
-    private readonly ILogger<MetObsService> _logger;
+    private readonly Uri baseUrl = new("https://opendataapi.dmi.dk/v2/climateData/collections/countryValue/items");
+    private readonly ILogger<ClimateDataService> _logger;
 
     private readonly JsonSerializerOptions _serializerOptions;
 
@@ -21,7 +21,7 @@ public class ClimateDataService : IClimateDataService
 
     public ClimateDataService(
         IHttpClientFactory httpClientFactory,
-        ILogger<MetObsService> logger)
+        ILogger<ClimateDataService> logger)
     {
         ArgumentNullException.ThrowIfNull(httpClientFactory);
         ArgumentNullException.ThrowIfNull(logger);
@@ -37,7 +37,7 @@ public class ClimateDataService : IClimateDataService
     public async Task<DmiMetObsData> GetParameterId(ParameterId parameterId, int limit)
     {
         var query = BuildQuery(parameterId, limit);
-        var requestUri = new Uri($"{baseUrl}?{query}");
+        var requestUri = new UriBuilder(baseUrl) { Query = query }.Uri;
 
         using var response = await _httpClient.GetAsync(requestUri);
         response.EnsureDmiSuccessStatusCode();

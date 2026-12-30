@@ -5,19 +5,30 @@ namespace DMIProxy.DomainService;
 
 public class WebScrapeService : IWebScrapeService
 {
-    private readonly string baseUrl = "https://www.dmi.dk/dmidk_byvejrWS/rest/json/id/";
-    private readonly ILogger<MetObsService> _logger;
+    private readonly Uri _baseUrl;
+    private readonly ILogger<WebScrapeService> _logger;
     private readonly IDateTimeProvider _dateTimeProvider;
 
     private readonly HttpClient _httpClient;
 
     public WebScrapeService(
         IHttpClientFactory httpClientFactory,
-        ILogger<MetObsService> logger,
-        IDateTimeProvider dateTimeProvider)
+        ILogger<WebScrapeService> logger,
+        IDateTimeProvider dateTimeProvider,
+        IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(httpClientFactory);
+        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(dateTimeProvider);
+        ArgumentNullException.ThrowIfNull(configuration);
 
+        var baseUrl = configuration["Dmi:WebScrapeBaseUrl"];
+        if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri))
+        {
+            throw new InvalidOperationException("Dmi:WebScrapeBaseUrl must be configured as an absolute URI.");
+        }
+
+        _baseUrl = uri;
         _httpClient = httpClientFactory.CreateClient("LongTimeOutClient");
         _logger = logger;
         _dateTimeProvider = dateTimeProvider;
@@ -27,7 +38,8 @@ public class WebScrapeService : IWebScrapeService
     {
         try
         {
-            var response = await _httpClient.GetAsync(new Uri(baseUrl + stationId));
+            var dmiUri = new Uri(_baseUrl, Uri.EscapeDataString(stationId));
+            var response = await _httpClient.GetAsync(dmiUri);
             _ = response.EnsureSuccessStatusCode();
             var jsonResponse = await response.Content.ReadAsStringAsync();
             using var doc = JsonDocument.Parse(jsonResponse);

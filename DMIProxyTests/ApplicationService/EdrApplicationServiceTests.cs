@@ -27,7 +27,7 @@ public class EdrApplicationServiceTests
         _ = edrService
             .Setup(service => service.GetEdrForecast(It.IsAny<Collection<string>>()))
             .ReturnsAsync(new EdrForecastResult(HttpStatusCode.OK,
-                [new HomeAssistantDTO { Name = "cloud-transmittance", Description = "Cloud", Data = [] }]));
+                [new HomeAssistantDto { Name = "cloud-transmittance", Description = "Cloud", Data = [] }]));
         var service = CreateService(edrService.Object, forecastCache, history);
 
         var result = await service.GetEdrForecast("cloud-transmittance");
@@ -58,8 +58,8 @@ public class EdrApplicationServiceTests
         var windDirectionTask = service.GetEdrForecast("wind-dir");
         upstreamResult.SetResult(new EdrForecastResult(HttpStatusCode.OK,
             [
-                new HomeAssistantDTO { Name = "wind-speed", Description = "Wind speed", Data = [] },
-                new HomeAssistantDTO { Name = "wind-dir", Description = "Wind direction", Data = [] }
+                new HomeAssistantDto { Name = "wind-speed", Description = "Wind speed", Data = [] },
+                new HomeAssistantDto { Name = "wind-dir", Description = "Wind direction", Data = [] }
             ]));
         var results = await Task.WhenAll(windSpeedTask, windDirectionTask);
 
@@ -79,7 +79,7 @@ public class EdrApplicationServiceTests
         _ = edrService
             .Setup(upstream => upstream.GetEdrForecast(It.IsAny<Collection<string>>()))
             .ReturnsAsync(new EdrForecastResult(HttpStatusCode.OK,
-                [new HomeAssistantDTO { Name = "custom-parameter", Description = "Custom", Data = [] }]));
+                [new HomeAssistantDto { Name = "custom-parameter", Description = "Custom", Data = [] }]));
         var service = CreateService(edrService.Object, forecastCache, history);
 
         _ = await service.GetEdrForecast("custom-parameter");
@@ -134,7 +134,7 @@ public class EdrApplicationServiceTests
         _ = edrService
             .Setup(upstream => upstream.GetEdrForecast(It.IsAny<Collection<string>>()))
             .ReturnsAsync(new EdrForecastResult(HttpStatusCode.OK,
-                [new HomeAssistantDTO { Name = "relative-humidity-2m", Description = "Humidity", Data = [] }]));
+                [new HomeAssistantDto { Name = "relative-humidity-2m", Description = "Humidity", Data = [] }]));
         var service = CreateService(edrService.Object, forecastCache, history);
 
         var exception = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => service.GetEdrForecast("wind-speed"));
@@ -193,7 +193,7 @@ public class EdrApplicationServiceTests
         _ = edrService
             .Setup(upstream => upstream.GetEdrForecast(It.IsAny<Collection<string>>()))
             .ReturnsAsync((Collection<string> parameters) => new EdrForecastResult(HttpStatusCode.OK,
-                [with([.. parameters.Select(parameter => new HomeAssistantDTO
+                [with([.. parameters.Select(parameter => new HomeAssistantDto
                 {
                     Name = parameter,
                     Description = parameter,

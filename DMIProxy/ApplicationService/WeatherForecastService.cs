@@ -11,7 +11,7 @@ public class WeatherForecastService(
     ITimeSpanCalculator timeSpanCalculator,
     IFusionCache cache) : IWeatherForecastService
 {
-    public async Task<ForecastMessageDTO> GetWeatherForecast(string stationId)
+    public async Task<ForecastMessageDto> GetWeatherForecast(string stationId)
     {
         var updateTime = new Collection<TimeOnly> { new(6, 0), new(10, 0), new(18, 0) };
         var expirationTime = timeSpanCalculator.FixTime(updateTime);
@@ -22,7 +22,7 @@ public class WeatherForecastService(
             options => options.SetDuration(expirationTime)
         );
 
-        var dto = new ForecastMessageDTO()
+        var dto = new ForecastMessageDto()
         {
             Time = forecast.TimeStamp,
             Headline = forecast.Headline,

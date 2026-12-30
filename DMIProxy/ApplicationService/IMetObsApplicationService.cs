@@ -4,5 +4,5 @@ namespace DMIProxy.ApplicationService;
 
 public interface IMetObsApplicationService
 {
-    Task<RainDTO> GetRain(string stationId);
+    Task<RainDto> GetRain(string stationId);
 }

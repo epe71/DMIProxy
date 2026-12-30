@@ -27,7 +27,7 @@ public class OtherHealthCheckTests
     public async Task ClimateDataHealthCheck_CachedData_IsHealthy()
     {
         using var cache = new FusionCache(new FusionCacheOptions());
-        await cache.SetAsync("HeatingDegreeDays", new HomeAssistantDTO(), token: TestContext.CancellationToken);
+        await cache.SetAsync("HeatingDegreeDays", new HomeAssistantDto(), token: TestContext.CancellationToken);
         var healthCheck = new ClimateDataHealthCheck(cache);
 
         var result = await healthCheck.CheckHealthAsync(new HealthCheckContext(), TestContext.CancellationToken);
@@ -79,7 +79,7 @@ public class OtherHealthCheckTests
         const string stationId = "station-1";
         var now = new DateTime(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc);
         await cache.SetAsync("RainCache:StationId", stationId, token: TestContext.CancellationToken);
-        await cache.SetAsync($"Rain-{stationId}", new RainDTO
+        await cache.SetAsync($"Rain-{stationId}", new RainDto
         {
             TimeStamp = now.AddHours(-ageInHours),
             NumberReturned = numberReturned

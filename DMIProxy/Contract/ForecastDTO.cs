@@ -2,7 +2,7 @@
 
 namespace DMIProxy.Contract;
 
-public class ForecastDTO
+public class ForecastDto
 {
     public DateTime StartTime { get; init; }
     public Collection<double> Temperatur2m { get; init; }

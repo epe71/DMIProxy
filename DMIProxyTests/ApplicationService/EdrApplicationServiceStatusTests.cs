@@ -21,7 +21,7 @@ public class EdrApplicationServiceStatusTests
         var edrService = new Mock<IEdrService>();
         _ = edrService.Setup(service => service.GetEdrForecast(It.IsAny<Collection<string>>()))
             .ReturnsAsync(new EdrForecastResult(HttpStatusCode.OK,
-                [new HomeAssistantDTO { Name = "wind-speed", Description = "Wind", Data = [] }]));
+                [new HomeAssistantDto { Name = "wind-speed", Description = "Wind", Data = [] }]));
         var applicationService = new EdrApplicationService(edrService.Object, cache, history, NullLogger<EdrApplicationService>.Instance);
 
         // Act
@@ -42,7 +42,7 @@ public class EdrApplicationServiceStatusTests
         var edrService = new Mock<IEdrService>();
         _ = edrService.Setup(service => service.GetEdrForecast(It.IsAny<Collection<string>>()))
             .ReturnsAsync(new EdrForecastResult(HttpStatusCode.Created,
-                [new HomeAssistantDTO { Name = "temperature-2m", Description = "Temperature", Data = [] }]));
+                [new HomeAssistantDto { Name = "temperature-2m", Description = "Temperature", Data = [] }]));
         var applicationService = new EdrApplicationService(edrService.Object, cache, history, NullLogger<EdrApplicationService>.Instance);
 
         // Act
@@ -64,8 +64,8 @@ public class EdrApplicationServiceStatusTests
         _ = edrService.Setup(service => service.GetEdrForecast(It.IsAny<Collection<string>>()))
             .ReturnsAsync(new EdrForecastResult(HttpStatusCode.OK,
             [
-                new HomeAssistantDTO { Name = "temperature-2m", Description = "Temperature", Data = [] },
-                new HomeAssistantDTO { Name = "relative-humidity-2m", Description = "Relative humidity", Data = [] }
+                new HomeAssistantDto { Name = "temperature-2m", Description = "Temperature", Data = [] },
+                new HomeAssistantDto { Name = "relative-humidity-2m", Description = "Relative humidity", Data = [] }
             ]));
         var applicationService = new EdrApplicationService(edrService.Object, cache, history, NullLogger<EdrApplicationService>.Instance);
 
@@ -73,8 +73,8 @@ public class EdrApplicationServiceStatusTests
         _ = await applicationService.GetEdrForecast("temperature-2m");
 
         // Assert
-        var temperature = await cache.TryGetAsync<HomeAssistantDTO>("EDR-temperature-2m", token: TestContext.CancellationToken);
-        var humidity = await cache.TryGetAsync<HomeAssistantDTO>("EDR-relative-humidity-2m", token: TestContext.CancellationToken);
+        var temperature = await cache.TryGetAsync<HomeAssistantDto>("EDR-temperature-2m", token: TestContext.CancellationToken);
+        var humidity = await cache.TryGetAsync<HomeAssistantDto>("EDR-relative-humidity-2m", token: TestContext.CancellationToken);
         Assert.IsTrue(temperature.HasValue);
         Assert.AreEqual("temperature-2m", temperature.Value.Name);
         Assert.IsTrue(humidity.HasValue);
@@ -109,7 +109,7 @@ public class EdrApplicationServiceStatusTests
         cache.Dispose();
     }
 
-    private static async Task InvokeAndIgnoreUpstreamError(Func<Task<HomeAssistantDTO>> request)
+    private static async Task InvokeAndIgnoreUpstreamError(Func<Task<HomeAssistantDto>> request)
     {
         try
         {

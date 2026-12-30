@@ -4,5 +4,5 @@ namespace DMIProxy.ApplicationService;
 
 public interface IWeatherForecastService
 {
-    Task<ForecastMessageDTO> GetWeatherForecast(string stationId);
+    Task<ForecastMessageDto> GetWeatherForecast(string stationId);
 }

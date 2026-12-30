@@ -3,13 +3,13 @@ using System.Text.Json.Serialization;
 
 namespace DMIProxy.Contract;
 
-public class HomeAssistantDTO
+public class HomeAssistantDto
 {
     [JsonPropertyName("name")]
     public string Name { get; init; }
 
     [JsonPropertyName("data")]
-    public Collection<PointDTO> Data { get; init; }
+    public Collection<PointDto> Data { get; init; }
 
     [JsonPropertyName("description")]
     public string Description { get; init; }

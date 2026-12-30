@@ -17,7 +17,7 @@ public class EdrService : IEdrService
     /// page](https://statuspage.freshping.io/25721-DMIOpenDatas)
     /// </summary>
 
-    private readonly string baseUrl = "https://opendataapi.dmi.dk/v1/forecastedr/collections/harmonie_dini_sf/position";
+    private readonly Uri baseUrl = new("https://opendataapi.dmi.dk/v1/forecastedr/collections/harmonie_dini_sf/position");
     private readonly JsonSerializerOptions _serializerOptions;
     private readonly HttpClient _httpClient;
 
@@ -37,7 +37,7 @@ public class EdrService : IEdrService
         ArgumentNullException.ThrowIfNull(forecastParameters);
 
         var query = BuildQuery(forecastParameters);
-        var requestUri = new Uri($"{baseUrl}?{query}");
+        var requestUri = new UriBuilder(baseUrl) { Query = query }.Uri;
 
         using var response = await _httpClient.GetAsync(requestUri);
         var statusCode = response.StatusCode;
@@ -46,7 +46,7 @@ public class EdrService : IEdrService
         await using var stream = await response.Content.ReadAsStreamAsync();
         var dmiResult = await JsonSerializer.DeserializeAsync<JsonElement>(stream, _serializerOptions);
 
-        var allForcasts = new Collection<HomeAssistantDTO>();
+        var allForcasts = new Collection<HomeAssistantDto>();
         foreach (var parameter in forecastParameters)
         {
             var forcast = ExtractForecastData(parameter, dmiResult);
@@ -68,7 +68,7 @@ public class EdrService : IEdrService
             $"{p.Key}={(p.Key == "coords" ? Uri.EscapeDataString(p.Value) : p.Value)}"));
     }
 
-    private static HomeAssistantDTO ExtractForecastData(string forecastParameter, JsonElement jsonElement)
+    private static HomeAssistantDto ExtractForecastData(string forecastParameter, JsonElement jsonElement)
     {
         var time = jsonElement.GetProperty("domain").GetProperty("axes").GetProperty("t").GetProperty("values").EnumerateArray().Select(x => x.GetDateTime()).ToArray();
         var description = jsonElement.GetProperty("parameters").GetProperty(forecastParameter).GetProperty("description").GetProperty("en").GetString();
@@ -83,7 +83,7 @@ public class EdrService : IEdrService
         var adjustedValues = AdjustData(forecastParameter, values);
         var transmittance = DataToPointDTOList(time, adjustedValues);
 
-        var forecastDto = new HomeAssistantDTO()
+        var forecastDto = new HomeAssistantDto()
         {
             Name = forecastParameter,
             Data = transmittance,
@@ -112,12 +112,12 @@ public class EdrService : IEdrService
         };
     }
 
-    private static Collection<PointDTO> DataToPointDTOList(DateTime[] time, Collection<double> cloudTransmit)
+    private static Collection<PointDto> DataToPointDTOList(DateTime[] time, Collection<double> cloudTransmit)
     {
-        var transmittance = new Collection<PointDTO>();
+        var transmittance = new Collection<PointDto>();
         for (var i = 0; i < time.Length; i++)
         {
-            var point = new PointDTO()
+            var point = new PointDto()
             {
                 Date = time[i].ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture),
                 Value = cloudTransmit[i]

@@ -4,6 +4,6 @@ namespace DMIProxy.ApplicationService
 {
     public interface IEdrApplicationService
     {
-        Task<HomeAssistantDTO> GetEdrForecast(string forecastParameter);
+        Task<HomeAssistantDto> GetEdrForecast(string forecastParameter);
     }
 }

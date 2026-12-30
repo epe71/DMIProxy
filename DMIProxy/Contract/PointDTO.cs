@@ -1,12 +1,11 @@
 ﻿using System.Text.Json.Serialization;
 
-namespace DMIProxy.Contract
+namespace DMIProxy.Contract;
+
+public class PointDto
 {
-    public class PointDTO
-    {
-        [JsonPropertyName("date")]
-        public string Date { get; init; }
-        [JsonPropertyName("value")]
-        public double Value { get; init; }
-    }
+    [JsonPropertyName("date")]
+    public string Date { get; init; }
+    [JsonPropertyName("value")]
+    public double Value { get; init; }
 }

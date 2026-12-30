@@ -38,7 +38,7 @@ public class TimeSpanCalculator(IDateTimeProvider dateTimeProvider) : ITimeSpanC
         var today = DateOnly.FromDateTime(now);
         foreach (var t in updateTime)
         {
-            var expirationTime = new DateTime(today.Year, today.Month, today.Day, t.Hour, t.Minute, 0);
+            var expirationTime = new DateTime(today.Year, today.Month, today.Day, t.Hour, t.Minute, 0, DateTimeKind.Local);
             if (expirationTime > now)
             {
                 return expirationTime;
@@ -47,7 +47,7 @@ public class TimeSpanCalculator(IDateTimeProvider dateTimeProvider) : ITimeSpanC
 
         // If no time is found, return the first time in the list
         today = today.AddDays(1);
-        var time = updateTime.First();
-        return new DateTime(today.Year, today.Month, today.Day, time.Hour, time.Minute, 0);
+        var time = updateTime[0];
+        return new DateTime(today.Year, today.Month, today.Day, time.Hour, time.Minute, 0, DateTimeKind.Local);
     }
 }

@@ -4,4 +4,4 @@ using System.Collections.ObjectModel;
 
 namespace DMIProxy.DomainService;
 
-public sealed record EdrForecastResult(HttpStatusCode StatusCode, Collection<HomeAssistantDTO> Forecasts);
+public sealed record EdrForecastResult(HttpStatusCode StatusCode, Collection<HomeAssistantDto> Forecasts);

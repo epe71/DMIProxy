@@ -23,7 +23,7 @@ public class MetObsHealthCheck(IFusionCache cache, IDateTimeProvider dateTimePro
                 { "Station id", stationId }
             };
 
-        var cachedRain = await cache.TryGetAsync<RainDTO>($"Rain-{stationId}", token: cancellationToken);
+        var cachedRain = await cache.TryGetAsync<RainDto>($"Rain-{stationId}", token: cancellationToken);
         if (!cachedRain.HasValue || cachedRain.Value is null)
         {
             return await Task.FromResult(HealthCheckResult.Degraded("No MetObs data", null, data));
@@ -37,12 +37,16 @@ public class MetObsHealthCheck(IFusionCache cache, IDateTimeProvider dateTimePro
                 { "Station id", stationId }
             };
 
-        return cachedValue.TimeStamp < dateTimeProvider.UtcNow.AddDays(-1)
-            ? await Task.FromResult(HealthCheckResult.Unhealthy("MetObs data is to old", null, data))
-            : cachedValue.TimeStamp < dateTimeProvider.UtcNow.AddHours(-3)
-            ? await Task.FromResult(HealthCheckResult.Degraded("MetObs data delayed", null, data))
-            : cachedValue.NumberReturned < 27 * 24
-            ? await Task.FromResult(HealthCheckResult.Unhealthy("To few MetObs data points", null, data))
-            : await Task.FromResult(HealthCheckResult.Healthy("All good", data));
+        var now = dateTimeProvider.UtcNow;
+        return await Task.FromResult((cachedValue.TimeStamp, cachedValue.NumberReturned) switch
+        {
+            var (timestamp, _) when timestamp < now.AddDays(-1) =>
+                HealthCheckResult.Unhealthy("MetObs data is to old", null, data),
+            var (timestamp, _) when timestamp < now.AddHours(-3) =>
+                HealthCheckResult.Degraded("MetObs data delayed", null, data),
+            var (_, numberReturned) when numberReturned < 27 * 24 =>
+                HealthCheckResult.Unhealthy("To few MetObs data points", null, data),
+            _ => HealthCheckResult.Healthy("All good", data)
+        });
     }
 }

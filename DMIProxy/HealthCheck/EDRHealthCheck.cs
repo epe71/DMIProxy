@@ -4,7 +4,7 @@ using ZiggyCreatures.Caching.Fusion;
 
 namespace DMIProxy.HealthCheck;
 
-public class EDRHealthCheck(IFusionCache cache) : IHealthCheck
+public class EdrHealthCheck(IFusionCache cache) : IHealthCheck
 {
     public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
     {

@@ -25,7 +25,7 @@ public class EDRHealthCheckTests
         var cache = new FusionCache(new FusionCacheOptions());
         var history = values.Split(',').Select(int.Parse).ToList();
         await cache.SetAsync(EdrStatusHistory.CacheKey, history, token: TestContext.CancellationToken);
-        var healthCheck = new EDRHealthCheck(cache);
+        var healthCheck = new EdrHealthCheck(cache);
 
         var result = await healthCheck.CheckHealthAsync(new HealthCheckContext(), TestContext.CancellationToken);
 
@@ -38,7 +38,7 @@ public class EDRHealthCheckTests
     public async Task CheckHealthAsync_MissingHistory_IsHealthy()
     {
         var cache = new FusionCache(new FusionCacheOptions());
-        var healthCheck = new EDRHealthCheck(cache);
+        var healthCheck = new EdrHealthCheck(cache);
 
         var result = await healthCheck.CheckHealthAsync(new HealthCheckContext(), TestContext.CancellationToken);
 
@@ -52,7 +52,7 @@ public class EDRHealthCheckTests
     {
         var cache = new FusionCache(new FusionCacheOptions());
         await cache.SetAsync(EdrStatusHistory.CacheKey, new List<int>(), token: TestContext.CancellationToken);
-        var healthCheck = new EDRHealthCheck(cache);
+        var healthCheck = new EdrHealthCheck(cache);
 
         var result = await healthCheck.CheckHealthAsync(new HealthCheckContext(), TestContext.CancellationToken);
 
@@ -65,7 +65,7 @@ public class EDRHealthCheckTests
     public async Task CheckHealthAsync_CanceledToken_ThrowsOperationCanceledException()
     {
         var cache = new FusionCache(new FusionCacheOptions());
-        var healthCheck = new EDRHealthCheck(cache);
+        var healthCheck = new EdrHealthCheck(cache);
         using var cancellationTokenSource = new CancellationTokenSource();
         await cancellationTokenSource.CancelAsync();
 

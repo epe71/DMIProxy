@@ -5,7 +5,7 @@ namespace DMIProxy.DomainService;
 
 public class MetObsService : IMetObsService
 {
-    private readonly string baseUrl = "https://opendataapi.dmi.dk/v2/metObs/collections/observation/items";
+    private readonly Uri baseUrl = new("https://opendataapi.dmi.dk/v2/metObs/collections/observation/items");
     private readonly ILogger<MetObsService> _logger;
 
     private readonly JsonSerializerOptions _serializerOptions;
@@ -30,7 +30,7 @@ public class MetObsService : IMetObsService
     public async Task<DmiMetObsData> GetRain(string stationId)
     {
         var query = BuildQuery(stationId);
-        var requestUri = new Uri($"{baseUrl}?{query}");
+        var requestUri = new UriBuilder(baseUrl) { Query = query }.Uri;
 
         using var response = await _httpClient.GetAsync(requestUri);
         response.EnsureDmiSuccessStatusCode();

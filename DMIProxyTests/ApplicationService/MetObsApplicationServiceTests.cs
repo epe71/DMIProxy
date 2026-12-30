@@ -36,7 +36,7 @@ public class MetObsApplicationServiceTests
             NumberReturned = 1
         };
 
-        var expectedRainDto = new RainDTO()
+        var expectedRainDto = new RainDto()
         {
             Rain1h = metObsData.Rain1h(),
             RainToday = metObsData.RainToday(),
@@ -131,12 +131,12 @@ public class MetObsApplicationServiceTests
         _ = cacheMock
             .Setup(cache => cache.GetOrSetAsync(
                 It.IsAny<string>(),
-                It.IsAny<Func<FusionCacheFactoryExecutionContext<RainDTO>, CancellationToken, Task<RainDTO>>>(),
-                It.IsAny<MaybeValue<RainDTO>>(),
+                It.IsAny<Func<FusionCacheFactoryExecutionContext<RainDto>, CancellationToken, Task<RainDto>>>(),
+                It.IsAny<MaybeValue<RainDto>>(),
                 It.IsAny<FusionCacheEntryOptions>(),
                 It.IsAny<IEnumerable<string>>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync((RainDTO)null!);
+            .ReturnsAsync((RainDto)null!);
 
         var timeSpanCalculatorMock = new Mock<ITimeSpanCalculator>();
         _ = timeSpanCalculatorMock

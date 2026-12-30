@@ -1,9 +1,8 @@
-﻿namespace DMIProxy.Contract
+﻿namespace DMIProxy.Contract;
+
+public class ForecastMessageDto
 {
-    public class ForecastMessageDTO
-    {
-        public DateTime Time { get; init; }
-        public string Headline { get; init; }
-        public string Message { get; init; }
-    }
+    public DateTime Time { get; init; }
+    public string Headline { get; init; }
+    public string Message { get; init; }
 }

@@ -29,7 +29,7 @@ builder.Services.AddSwaggerGen(c =>
 // Health checks
 builder.Services.AddHealthChecks()
     .AddCheck<MetObsHealthCheck>("MetObs_data_check")
-    .AddCheck<EDRHealthCheck>("EDR_data_check")
+    .AddCheck<EdrHealthCheck>("EDR_data_check")
     .AddCheck<ClimateDataHealthCheck>("Climate_data_check")
     .AddCheck<WeatherForcastHealthCheck>("Weather_forecast_check")
     .AddProcessAllocatedMemoryHealthCheck(60)
@@ -83,12 +83,14 @@ builder.Services.AddFusionCache()
 builder.Services.AddSingleton<EdrRequestPacer>(_ => new(TimeSpan.FromMinutes(1)));
 builder.Services.AddKeyedSingleton("Edr", (sp, _) =>
 {
-    var logger = sp.GetRequiredService<ILogger<PollyConfiguration>>();
+    var loggerFactory = sp.GetRequiredService<ILoggerFactory>();
+    var logger = loggerFactory.CreateLogger("PollyConfiguration");
     return PollyConfiguration.GetCircuitBreakerPolicy(logger: logger);
 });
 builder.Services.AddKeyedSingleton("Dmi", (sp, _) =>
 {
-    var logger = sp.GetRequiredService<ILogger<PollyConfiguration>>();
+    var loggerFactory = sp.GetRequiredService<ILoggerFactory>();
+    var logger = loggerFactory.CreateLogger("PollyConfiguration");
     return PollyConfiguration.GetRateLimitAndCircuitBreakerPolicy(maxCallPerMinute: 5, logger: logger);
 });
 
@@ -131,19 +133,8 @@ builder.Host.UseSerilog((hostingContext, loggerConfiguration) => loggerConfigura
 
 var app = builder.Build();
 
-// SerilogTracing configuration - captures traces as structured logs
-//using var listener = new ActivityListenerConfiguration()
-//    .Instrument.AspNetCoreRequests()
-//    .Instrument.HttpClientRequests()
-//    .Instrument.WithDefaultInstrumentation(true)
-//    .TraceToSharedLogger();
-
-// Configure the HTTP request pipeline.
-//if (app.Environment.IsDevelopment())
-{
-    _ = app.UseSwagger();
-    _ = app.UseSwaggerUI();
-}
+_ = app.UseSwagger();
+_ = app.UseSwaggerUI();
 
 app.MapHealthChecks("/healthcheck", new HealthCheckOptions
 {
@@ -159,4 +150,4 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-app.Run();
+await app.RunAsync();

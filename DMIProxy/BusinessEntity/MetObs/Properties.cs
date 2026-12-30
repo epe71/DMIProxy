@@ -43,7 +43,7 @@ public class Properties
 
     public bool ThisMonth()
     {
-        var monthStart = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1, 0, 0, 0);
+        var monthStart = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1, 0, 0, 0, DateTimeKind.Local);
         return monthStart <= Observed;
     }
 

@@ -9,10 +9,10 @@ public class MetObsApplicationService(
     ITimeSpanCalculator timeSpanCalculator,
     IFusionCache cache) : IMetObsApplicationService
 {
-    public async Task<RainDTO> GetRain(string stationId)
+    public async Task<RainDto> GetRain(string stationId)
     {
         var expirationTime = timeSpanCalculator.AtTheTopOfTheHour(3);
-        var rainDto = await cache.GetOrSetAsync<RainDTO>(
+        var rainDto = await cache.GetOrSetAsync<RainDto>(
             $"Rain-{stationId}",
             async (_, _) => await GetRain_NoCache(stationId),
             options => options.SetDuration(expirationTime)
@@ -23,10 +23,10 @@ public class MetObsApplicationService(
         return rainDto ?? throw new InvalidOperationException("Rain data could not be retrieved.");
     }
 
-    private async Task<RainDTO> GetRain_NoCache(string stationId)
+    private async Task<RainDto> GetRain_NoCache(string stationId)
     {
         var result = await metObsService.GetRain(stationId) ?? throw new InvalidOperationException("Failed to retrieve rain data.");
-        var rainDto = new RainDTO()
+        var rainDto = new RainDto()
         {
             Rain1h = result.Rain1h(),
             RainToday = result.RainToday(),
